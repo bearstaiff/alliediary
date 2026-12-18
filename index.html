@@ -357,11 +357,32 @@ async function registerDaycareArrival(){
       {body:{arrival_id:data.id}}
     );
 
-    if(pushError){
-      console.error("Errore invio notifica:",pushError);
-      showNotice("Arrivo registrato correttamente, ma non è stato possibile inviare la notifica: "+pushError.message,true);
-      return;
+if(pushError){
+  console.error("Errore invio notifica:", pushError);
+
+  let detail = pushError.message;
+
+  if(pushError.context){
+    try {
+      const response = pushError.context;
+      const body = await response.clone().text();
+
+      detail += " | HTTP " + response.status;
+
+      if(body){
+        detail += " | " + body;
+      }
+    } catch(e) {
+      console.error("Impossibile leggere il dettaglio:", e);
     }
+  }
+
+  showNotice(
+    "Arrivo registrato, errore notifica: " + detail,
+    true
+  );
+  return;
+}
 
     showNotice("Arrivo di Allegra registrato. Richiesta di invio della notifica agli altri membri completata.");
   }catch(error){
