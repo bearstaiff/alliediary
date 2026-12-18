@@ -1,3 +1,4 @@
+```html
 <!doctype html>
 <html lang="it">
 <head>
@@ -128,17 +129,42 @@
 
     <section id="accountView" class="hidden">
       <div class="hero"><div class="eyebrow">Impostazioni</div><h2>Account</h2><p>Accesso al diario condiviso.</p></div>
-      <section class="card form-stack"><div><div class="muted smalltext">Account collegato</div><strong id="accountEmail">—</strong></div><div><div class="muted smalltext">User UID</div><div class="uid" id="accountUid">—</div><button class="btn small" id="copyUid" style="margin-top:8px">Copia UID</button></div><p class="muted smalltext" style="margin:0">Per autorizzare un altro account, crea il suo accesso e aggiungi il relativo User UID nella tabella <code>alliediary_members</code> di Supabase. Non servono inviti email.</p><button class="btn" data-back>Torna alla home</button></section>
+      <section class="card form-stack">
+        <div><div class="muted smalltext">Account collegato</div><strong id="accountEmail">—</strong></div>
+        <div>
+          <div class="muted smalltext">User UID</div>
+          <div class="uid" id="accountUid">—</div>
+          <button class="btn small" id="copyUid" style="margin-top:8px">Copia UID</button>
+        </div>
+
+        <div style="border-top:1px solid #eee;padding-top:14px">
+          <button class="btn primary full" id="enableNotifications">
+            Attiva notifiche su questo dispositivo
+          </button>
+          <p class="muted smalltext" id="notificationStatus" style="margin:8px 0 0">
+            Le notifiche non sono ancora attive su questo dispositivo.
+          </p>
+        </div>
+
+        <p class="muted smalltext" style="margin:0">Per autorizzare un altro account, crea il suo accesso e aggiungi il relativo User UID nella tabella <code>alliediary_members</code> di Supabase. Non servono inviti email.</p>
+        <button class="btn" data-back>Torna alla home</button>
+      </section>
     </section>
   </main>
   <div class="footer">AllieDiary · Il diario condiviso di Allegra</div>
 </div>
+
 <script>
-// CONFIGURAZIONE: inserire qui URL del progetto Supabase e chiave anon/publishable.
 const SUPABASE_URL = "https://csllzwvagnqvvbvveoxw.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_15clbkOyR8d9uID-UKyQxA_E7UfeBci";
+
+// Chiave pubblica VAPID: può essere presente nel frontend.
+const VAPID_PUBLIC_KEY = "BA4j8ExHxQccQePCbUeiLkNAGzoLDLfoyOdZVuCP9D4rDqG6sVyb7M4XQHiWkh2F-ddw6KBZ681mfFcwRr1EwEg";
+
 const $ = id => document.getElementById(id);
 let db=null, user=null, authMode="login", currentLog=null, historyRows=[];
+let serviceWorkerRegistration=null;
+
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("INSERISCI");
 const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -148,6 +174,7 @@ const setRadio = (name,value) => {document.querySelectorAll(`input[name="${name}
 const showNotice = (msg,error=false) => {$("notice").textContent=msg;$("notice").className="notice"+(error?" error":"");};
 const clearNotice = () => {$("notice").textContent="";$("notice").className="notice";};
 const setBusy = (btn,busy,label) => {btn.disabled=busy;if(busy){btn.dataset.old=btn.textContent;btn.textContent="Salvataggio…";}else btn.textContent=label||btn.dataset.old||"Salva";};
+
 function localDateTimeToISO(value){if(!value)return null;const d=new Date(value);return Number.isNaN(d.getTime())?null:d.toISOString();}
 function isoToLocalDateTime(value){if(!value)return "";const d=new Date(value);if(Number.isNaN(d.getTime()))return "";return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}T${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;}
 function combineDateTime(date,time){return date&&time?`${date}T${time}:00`:null;}
@@ -155,54 +182,459 @@ function formatDate(date){if(!date)return "—";return new Date(date+"T12:00:00"
 function formatTime(value){if(!value)return "";return new Date(value).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});}
 function duration(a,b){if(!a||!b)return null;const ms=new Date(b)-new Date(a);if(!Number.isFinite(ms)||ms<0)return null;const m=Math.round(ms/60000);return `${Math.floor(m/60)} h ${m%60} min`;}
 function updateDuration(startId,endId,wrapId){const a=$(startId).value,b=$(endId).value,d=duration(a,b);const w=$(wrapId);if(d){w.classList.remove("hidden");w.querySelector("strong").textContent=d;}else w.classList.add("hidden");}
-function showView(name){["dashboard","morning","afternoon","history","account"].forEach(v=>$(`${v}View`).classList.toggle("hidden",v!==name));clearNotice();if(name==="history")loadHistory();if(name==="account"&&user){$("accountEmail").textContent=user.email||"—";$("accountUid").textContent=user.id;}}
+
+function urlBase64ToUint8Array(base64String){
+  const padding="=".repeat((4-base64String.length%4)%4);
+  const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=window.atob(base64);
+  const output=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
+  return output;
+}
+
+function isInstalledPWA(){
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+}
+
+async function updateNotificationStatus(){
+  const status=$("notificationStatus");
+  const button=$("enableNotifications");
+  if(!status||!button)return;
+
+  if(!("Notification" in window)){
+    status.textContent="Questo browser non supporta le notifiche web.";
+    button.disabled=true;
+    return;
+  }
+
+  if(Notification.permission==="denied"){
+    status.textContent="Notifiche bloccate. Per attivarle, modifica i permessi nelle impostazioni del browser.";
+    button.textContent="Notifiche bloccate";
+    button.disabled=true;
+    return;
+  }
+
+  if(Notification.permission!=="granted"){
+    status.textContent="Le notifiche non sono ancora attive su questo dispositivo.";
+    button.textContent="Attiva notifiche su questo dispositivo";
+    button.disabled=false;
+    return;
+  }
+
+  try{
+    const registration=serviceWorkerRegistration || await navigator.serviceWorker.ready;
+    const subscription=await registration.pushManager.getSubscription();
+
+    if(subscription){
+      status.textContent="Notifiche attive su questo dispositivo.";
+      button.textContent="Notifiche attive";
+      button.disabled=true;
+    }else{
+      status.textContent="Permesso concesso, ma il dispositivo non è ancora registrato.";
+      button.textContent="Completa attivazione notifiche";
+      button.disabled=false;
+    }
+  }catch(error){
+    status.textContent="Impossibile verificare lo stato delle notifiche.";
+    button.disabled=false;
+  }
+}
+
+async function enableNotifications(){
+  const button=$("enableNotifications");
+  const status=$("notificationStatus");
+
+  if(!user||!db){
+    showNotice("Devi prima accedere al diario.",true);
+    return;
+  }
+
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+    showNotice("Questo browser non supporta le notifiche push.",true);
+    return;
+  }
+
+  if(!window.isSecureContext){
+    showNotice("Le notifiche richiedono una connessione HTTPS.",true);
+    return;
+  }
+
+  // Su iPhone/iPad le notifiche web richiedono l'app aggiunta alla Home.
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+
+  if(isIOS&&!isInstalledPWA()){
+    showNotice("Su iPhone o iPad devi prima aggiungere AllieDiary alla schermata Home e aprirla da lì. Poi potrai attivare le notifiche.",true);
+    return;
+  }
+
+  button.disabled=true;
+  button.textContent="Attivazione…";
+  status.textContent="Richiesta di autorizzazione in corso…";
+
+  try{
+    const permission=await Notification.requestPermission();
+
+    if(permission!=="granted"){
+      status.textContent=permission==="denied"
+        ?"Permesso notifiche negato. Puoi modificarlo dalle impostazioni del browser."
+        :"Non hai ancora autorizzato le notifiche.";
+      button.textContent="Attiva notifiche su questo dispositivo";
+      button.disabled=permission==="denied";
+      return;
+    }
+
+    const registration=serviceWorkerRegistration || await navigator.serviceWorker.ready;
+    serviceWorkerRegistration=registration;
+
+    let subscription=await registration.pushManager.getSubscription();
+
+    if(!subscription){
+      subscription=await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
+
+    const subscriptionJSON=subscription.toJSON();
+    const endpoint=subscriptionJSON.endpoint;
+    const p256dh=subscriptionJSON.keys?.p256dh;
+    const auth=subscriptionJSON.keys?.auth;
+
+    if(!endpoint||!p256dh||!auth){
+      throw new Error("Il browser non ha restituito tutti i dati necessari per registrare il dispositivo.");
+    }
+
+    const {error}=await db
+      .from("push_subscriptions")
+      .upsert({
+        user_id:user.id,
+        endpoint,
+        p256dh,
+        auth
+      },{onConflict:"endpoint"});
+
+    if(error)throw error;
+
+    status.textContent="Notifiche attive su questo dispositivo. Riceverai gli avvisi di AllieDiary.";
+    button.textContent="Notifiche attive";
+    button.disabled=true;
+    showNotice("Notifiche attivate correttamente su questo dispositivo.");
+
+  }catch(error){
+    console.error("Errore attivazione notifiche:",error);
+    status.textContent="Non è stato possibile attivare le notifiche.";
+    button.textContent="Riprova ad attivare le notifiche";
+    button.disabled=false;
+    showNotice("Errore durante l'attivazione delle notifiche: "+(error.message||error),true);
+  }
+}
+
+function showView(name){
+  ["dashboard","morning","afternoon","history","account"].forEach(v=>$(`${v}View`).classList.toggle("hidden",v!==name));
+  clearNotice();
+  if(name==="history")loadHistory();
+  if(name==="account"&&user){
+    $("accountEmail").textContent=user.email||"—";
+    $("accountUid").textContent=user.id;
+    updateNotificationStatus();
+  }
+}
+
 function currentDate(){return $("dayDate").value||todayISO();}
 function syncDates(date){["dayDate","morningDate","afternoonDate"].forEach(id=>$(id).value=date);}
+
 function resetMorning(){["sleepStart","sleepEnd","sleepReason","dinnerText","morningNotes","morningPoopDate","morningPoopTime"].forEach(id=>$(id).value="");setRadio("sleepQuality","");setRadio("morningPoop","");toggleConditional();updateDuration("sleepStart","sleepEnd","sleepDuration");}
 function resetAfternoon(){["lunchText","snackText","daycareNotes","daycarePoopDate","daycarePoopTime","napStart","napEnd"].forEach(id=>$(id).value="");setRadio("daycarePoop","");setRadio("nap","");toggleConditional();updateDuration("napStart","napEnd","napDuration");}
 function toggleConditional(){const q=checked("sleepQuality");$("sleepReasonWrap").classList.toggle("hidden",!(q==="Male"||q==="Agitata / con risvegli"));$("morningPoopWrap").classList.toggle("hidden",checked("morningPoop")!=="yes");$("daycarePoopWrap").classList.toggle("hidden",checked("daycarePoop")!=="yes");$("napWrap").classList.toggle("hidden",checked("nap")!=="yes");}
-function fillMorning(r){resetMorning();if(!r)return;$("sleepStart").value=isoToLocalDateTime(r.sleep_start_at);$("sleepEnd").value=isoToLocalDateTime(r.sleep_end_at);$("sleepReason").value=r.sleep_reason||"";$("dinnerText").value=r.dinner_text||"";$("morningNotes").value=r.morning_notes||"";setRadio("sleepQuality",r.sleep_quality||"");setRadio("morningPoop",r.morning_poop===true?"yes":r.morning_poop===false?"no":"");if(r.morning_poop_at){const d=new Date(r.morning_poop_at);$("morningPoopDate").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;$("morningPoopTime").value=formatTime(r.morning_poop_at);}toggleConditional();updateDuration("sleepStart","sleepEnd","sleepDuration");}
-function fillAfternoon(r){resetAfternoon();if(!r)return;$("lunchText").value=r.lunch_text||"";$("snackText").value=r.snack_text||"";$("daycareNotes").value=r.daycare_notes||"";setRadio("daycarePoop",r.daycare_poop===true?"yes":r.daycare_poop===false?"no":"");setRadio("nap",r.nap_start_at||r.nap_end_at?"yes":r.nap_recorded===false?"no":"");if(r.daycare_poop_at){const d=new Date(r.daycare_poop_at);$("daycarePoopDate").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;$("daycarePoopTime").value=formatTime(r.daycare_poop_at);}$("napStart").value=isoToLocalDateTime(r.nap_start_at);$("napEnd").value=isoToLocalDateTime(r.nap_end_at);toggleConditional();updateDuration("napStart","napEnd","napDuration");}
-async function loadDay(date){if(!user)return;syncDates(date);const {data,error}=await db.from("daily_logs").select("*").eq("diary_date",date).maybeSingle();if(error){showNotice("Errore nel caricamento della giornata: "+error.message,true);return;}currentLog=data;renderSummary(data);}
-function renderSummary(r){if(!r){$("dayStatus").textContent="Da compilare";$("daySummary").innerHTML='<div class="empty">Nessun aggiornamento ancora registrato per questa giornata.</div>';return;}const items=[];if(r.sleep_start_at||r.sleep_end_at)items.push(["Sonno notturno",duration(r.sleep_start_at,r.sleep_end_at)||"Orari inseriti"]);if(r.sleep_quality)items.push(["Qualità del sonno",r.sleep_quality]);if(r.morning_poop!==null)items.push(["Cacca prima del nido",r.morning_poop?("Sì · "+(formatTime(r.morning_poop_at)||"orario non indicato")):"No"]);if(r.dinner_text)items.push(["Cena precedente",r.dinner_text]);if(r.daycare_poop!==null)items.push(["Cacca al nido",r.daycare_poop?("Sì · "+(formatTime(r.daycare_poop_at)||"orario non indicato")):"No"]);if(r.lunch_text)items.push(["Pranzo",r.lunch_text]);if(r.snack_text)items.push(["Merenda",r.snack_text]);if(r.nap_start_at||r.nap_end_at)items.push(["Sonno al nido",duration(r.nap_start_at,r.nap_end_at)||"Orari inseriti"]);if(r.nap_recorded===true&&!r.nap_start_at&&!r.nap_end_at)items.push(["Sonno al nido","Ha dormito"]);if(r.nap_recorded===false)items.push(["Sonno al nido","Non ha dormito"]);if(r.morning_notes)items.push(["Note mattina",r.morning_notes]);if(r.daycare_notes)items.push(["Note nido",r.daycare_notes]);$("dayStatus").textContent=items.length?"Aggiornata":"Da compilare";$("daySummary").innerHTML=items.length?items.map(([a,b])=>`<div class="summary-row"><strong>${esc(a)}</strong><span style="text-align:right;max-width:60%">${esc(b)}</span></div>`).join(""):'<div class="empty">Nessun dato inserito.</div>';}
-async function openForm(type){const date=currentDate();syncDates(date);await loadDay(date);if(type==="morning")fillMorning(currentLog);else fillAfternoon(currentLog);showView(type);}
-async function saveSection(type,event){event.preventDefault();if(!user)return;const date=type==="morning"?$("morningDate").value:$("afternoonDate").value;if(!date)return showNotice("Seleziona una data.",true);const payload={diary_date:date,updated_by:user.id};
+
+function fillMorning(r){
+  resetMorning();
+  if(!r)return;
+  $("sleepStart").value=isoToLocalDateTime(r.sleep_start_at);
+  $("sleepEnd").value=isoToLocalDateTime(r.sleep_end_at);
+  $("sleepReason").value=r.sleep_reason||"";
+  $("dinnerText").value=r.dinner_text||"";
+  $("morningNotes").value=r.morning_notes||"";
+  setRadio("sleepQuality",r.sleep_quality||"");
+  setRadio("morningPoop",r.morning_poop===true?"yes":r.morning_poop===false?"no":"");
+  if(r.morning_poop_at){
+    const d=new Date(r.morning_poop_at);
+    $("morningPoopDate").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    $("morningPoopTime").value=formatTime(r.morning_poop_at);
+  }
+  toggleConditional();
+  updateDuration("sleepStart","sleepEnd","sleepDuration");
+}
+
+function fillAfternoon(r){
+  resetAfternoon();
+  if(!r)return;
+  $("lunchText").value=r.lunch_text||"";
+  $("snackText").value=r.snack_text||"";
+  $("daycareNotes").value=r.daycare_notes||"";
+  setRadio("daycarePoop",r.daycare_poop===true?"yes":r.daycare_poop===false?"no":"");
+  setRadio("nap",r.nap_start_at||r.nap_end_at?"yes":r.nap_recorded===false?"no":"");
+  if(r.daycare_poop_at){
+    const d=new Date(r.daycare_poop_at);
+    $("daycarePoopDate").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    $("daycarePoopTime").value=formatTime(r.daycare_poop_at);
+  }
+  $("napStart").value=isoToLocalDateTime(r.nap_start_at);
+  $("napEnd").value=isoToLocalDateTime(r.nap_end_at);
+  toggleConditional();
+  updateDuration("napStart","napEnd","napDuration");
+}
+
+async function loadDay(date){
+  if(!user)return;
+  syncDates(date);
+  const {data,error}=await db.from("daily_logs").select("*").eq("diary_date",date).maybeSingle();
+  if(error){showNotice("Errore nel caricamento della giornata: "+error.message,true);return;}
+  currentLog=data;
+  renderSummary(data);
+}
+
+function renderSummary(r){
+  if(!r){
+    $("dayStatus").textContent="Da compilare";
+    $("daySummary").innerHTML='<div class="empty">Nessun aggiornamento ancora registrato per questa giornata.</div>';
+    return;
+  }
+  const items=[];
+  if(r.sleep_start_at||r.sleep_end_at)items.push(["Sonno notturno",duration(r.sleep_start_at,r.sleep_end_at)||"Orari inseriti"]);
+  if(r.sleep_quality)items.push(["Qualità del sonno",r.sleep_quality]);
+  if(r.morning_poop!==null)items.push(["Cacca prima del nido",r.morning_poop?("Sì · "+(formatTime(r.morning_poop_at)||"orario non indicato")):"No"]);
+  if(r.dinner_text)items.push(["Cena precedente",r.dinner_text]);
+  if(r.daycare_poop!==null)items.push(["Cacca al nido",r.daycare_poop?("Sì · "+(formatTime(r.daycare_poop_at)||"orario non indicato")):"No"]);
+  if(r.lunch_text)items.push(["Pranzo",r.lunch_text]);
+  if(r.snack_text)items.push(["Merenda",r.snack_text]);
+  if(r.nap_start_at||r.nap_end_at)items.push(["Sonno al nido",duration(r.nap_start_at,r.nap_end_at)||"Orari inseriti"]);
+  if(r.nap_recorded===true&&!r.nap_start_at&&!r.nap_end_at)items.push(["Sonno al nido","Ha dormito"]);
+  if(r.nap_recorded===false)items.push(["Sonno al nido","Non ha dormito"]);
+  if(r.morning_notes)items.push(["Note mattina",r.morning_notes]);
+  if(r.daycare_notes)items.push(["Note nido",r.daycare_notes]);
+  $("dayStatus").textContent=items.length?"Aggiornata":"Da compilare";
+  $("daySummary").innerHTML=items.length?items.map(([a,b])=>`<div class="summary-row"><strong>${esc(a)}</strong><span style="text-align:right;max-width:60%">${esc(b)}</span></div>`).join(""):'<div class="empty">Nessun dato inserito.</div>';
+}
+
+async function openForm(type){
+  const date=currentDate();
+  syncDates(date);
+  await loadDay(date);
+  if(type==="morning")fillMorning(currentLog);
+  else fillAfternoon(currentLog);
+  showView(type);
+}
+
+async function saveSection(type,event){
+  event.preventDefault();
+  if(!user)return;
+  const date=type==="morning"?$("morningDate").value:$("afternoonDate").value;
+  if(!date)return showNotice("Seleziona una data.",true);
+  const payload={diary_date:date,updated_by:user.id};
+
   if(type==="morning"){
     const pq=checked("morningPoop"),quality=checked("sleepQuality");
-    payload.sleep_start_at=localDateTimeToISO(val("sleepStart"));payload.sleep_end_at=localDateTimeToISO(val("sleepEnd"));payload.sleep_quality=quality||null;payload.sleep_reason=(quality==="Male"||quality==="Agitata / con risvegli")?val("sleepReason")||null:null;
-    payload.morning_poop=pq==="yes"?true:pq==="no"?false:null;payload.morning_poop_at=pq==="yes"?localDateTimeToISO(combineDateTime(val("morningPoopDate"),val("morningPoopTime"))):null;
-    payload.dinner_text=val("dinnerText")||null;payload.morning_notes=val("morningNotes")||null;
+    payload.sleep_start_at=localDateTimeToISO(val("sleepStart"));
+    payload.sleep_end_at=localDateTimeToISO(val("sleepEnd"));
+    payload.sleep_quality=quality||null;
+    payload.sleep_reason=(quality==="Male"||quality==="Agitata / con risvegli")?val("sleepReason")||null:null;
+    payload.morning_poop=pq==="yes"?true:pq==="no"?false:null;
+    payload.morning_poop_at=pq==="yes"?localDateTimeToISO(combineDateTime(val("morningPoopDate"),val("morningPoopTime"))):null;
+    payload.dinner_text=val("dinnerText")||null;
+    payload.morning_notes=val("morningNotes")||null;
   }else{
-    const pq=checked("daycarePoop"),nap=checked("nap");payload.daycare_poop=pq==="yes"?true:pq==="no"?false:null;payload.daycare_poop_at=pq==="yes"?localDateTimeToISO(combineDateTime(val("daycarePoopDate"),val("daycarePoopTime"))):null;
-    payload.lunch_text=val("lunchText")||null;payload.snack_text=val("snackText")||null;payload.nap_recorded=nap==="yes"?true:nap==="no"?false:null;payload.nap_start_at=nap==="yes"?localDateTimeToISO(val("napStart")):null;payload.nap_end_at=nap==="yes"?localDateTimeToISO(val("napEnd")):null;payload.daycare_notes=val("daycareNotes")||null;
+    const pq=checked("daycarePoop"),nap=checked("nap");
+    payload.daycare_poop=pq==="yes"?true:pq==="no"?false:null;
+    payload.daycare_poop_at=pq==="yes"?localDateTimeToISO(combineDateTime(val("daycarePoopDate"),val("daycarePoopTime"))):null;
+    payload.lunch_text=val("lunchText")||null;
+    payload.snack_text=val("snackText")||null;
+    payload.nap_recorded=nap==="yes"?true:nap==="no"?false:null;
+    payload.nap_start_at=nap==="yes"?localDateTimeToISO(val("napStart")):null;
+    payload.nap_end_at=nap==="yes"?localDateTimeToISO(val("napEnd")):null;
+    payload.daycare_notes=val("daycareNotes")||null;
   }
+
   if(payload.sleep_start_at&&payload.sleep_end_at&&new Date(payload.sleep_end_at)<new Date(payload.sleep_start_at))return showNotice("L'ora di risveglio non può precedere l'inizio del sonno.",true);
   if(payload.nap_start_at&&payload.nap_end_at&&new Date(payload.nap_end_at)<new Date(payload.nap_start_at))return showNotice("L'ora di risveglio non può precedere l'inizio del riposo.",true);
   if(type==="afternoon"&&checked("nap")==="yes"&&(!val("napStart")||!val("napEnd")))return showNotice("Inserisci ora di inizio e ora di risveglio del riposo.",true);
   if(type==="morning"&&checked("morningPoop")==="yes"&&(!val("morningPoopDate")||!val("morningPoopTime")))return showNotice("Inserisci data e ora dell'evacuazione.",true);
   if(type==="afternoon"&&checked("daycarePoop")==="yes"&&(!val("daycarePoopDate")||!val("daycarePoopTime")))return showNotice("Inserisci data e ora dell'evacuazione.",true);
-  const btn=$(type==="morning"?"saveMorning":"saveAfternoon");setBusy(btn,true);
-  const {error}=await db.from("daily_logs").upsert(payload,{onConflict:"diary_date"});setBusy(btn,false,"Salva aggiornamento");
+
+  const btn=$(type==="morning"?"saveMorning":"saveAfternoon");
+  setBusy(btn,true);
+  const {error}=await db.from("daily_logs").upsert(payload,{onConflict:"diary_date"});
+  setBusy(btn,false,"Salva aggiornamento");
   if(error)return showNotice("Errore nel salvataggio: "+error.message,true);
-  syncDates(date);await loadDay(date);showView("dashboard");showNotice(type==="morning"?"Aggiornamento mattutino salvato.":"Aggiornamento del ritiro salvato.");
+  syncDates(date);
+  await loadDay(date);
+  showView("dashboard");
+  showNotice(type==="morning"?"Aggiornamento mattutino salvato.":"Aggiornamento del ritiro salvato.");
 }
-async function loadHistory(){if(!user)return;$("historyList").innerHTML='<div class="empty">Caricamento...</div>';let q=db.from("daily_logs").select("*").order("diary_date",{ascending:false}).limit(180);const month=$("historySearch").value;if(month){const [yy,mm]=month.split("-").map(Number);const next=new Date(yy,mm,1);const nextMonth=`${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,"0")}-01`;q=q.gte("diary_date",month+"-01").lt("diary_date",nextMonth);}const {data,error}=await q;if(error){$("historyList").innerHTML='<div class="empty">Errore nel caricamento dello storico.</div>';return;}historyRows=data||[];if(!historyRows.length){$("historyList").innerHTML='<div class="empty">Nessuna giornata registrata.</div>';return;}$("historyList").innerHTML=historyRows.map(r=>{const bits=[];if(r.sleep_quality)bits.push("Sonno: "+r.sleep_quality);if(r.morning_poop===true)bits.push("Cacca mattina");if(r.daycare_poop===true)bits.push("Cacca nido");if(r.lunch_text)bits.push("Pranzo inserito");if(r.nap_start_at)bits.push("Riposo inserito");return `<article class="history-item"><div class="history-top"><div class="history-date">${esc(formatDate(r.diary_date))}</div><span class="pill">Registrata</span></div><div class="history-details">${bits.length?bits.map(esc).join(" · "):"Note e dati della giornata"}</div><div class="history-actions"><button class="btn small" data-edit-m="${esc(r.diary_date)}">Modifica mattina</button><button class="btn small" data-edit-a="${esc(r.diary_date)}">Modifica pomeriggio</button></div></article>`;}).join("");$("historyList").querySelectorAll("[data-edit-m]").forEach(b=>b.onclick=async()=>{syncDates(b.dataset.editM);await loadDay(b.dataset.editM);fillMorning(currentLog);showView("morning");});$("historyList").querySelectorAll("[data-edit-a]").forEach(b=>b.onclick=async()=>{syncDates(b.dataset.editA);await loadDay(b.dataset.editA);fillAfternoon(currentLog);showView("afternoon");});}
-async function onSignedIn(u){user=u;$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("accountEmail").textContent=u.email||"—";$("accountUid").textContent=u.id;clearNotice();const {data,error}=await db.from("alliediary_members").select("user_id").eq("user_id",u.id).maybeSingle();if(error){showNotice("Errore nel controllo delle autorizzazioni: "+error.message,true);return;}if(!data){showView("account");showNotice("Questo account non è ancora autorizzato. Copia il tuo User UID e chiedi all'amministratore di aggiungerlo in Supabase nella tabella alliediary_members.",true);return;}$("dayDate").value=todayISO();syncDates(todayISO());await loadDay(todayISO());showView("dashboard");}
-function init(){const photo=new Image();photo.src="allegra.jpg";photo.onload=()=>{$("avatar").innerHTML='<img src="allegra.jpg" alt="Foto di Allegra">';};
-  $("dayDate").value=todayISO();syncDates(todayISO());
+
+async function loadHistory(){
+  if(!user)return;
+  $("historyList").innerHTML='<div class="empty">Caricamento...</div>';
+  let q=db.from("daily_logs").select("*").order("diary_date",{ascending:false}).limit(180);
+  const month=$("historySearch").value;
+  if(month){
+    const [yy,mm]=month.split("-").map(Number);
+    const next=new Date(yy,mm,1);
+    const nextMonth=`${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,"0")}-01`;
+    q=q.gte("diary_date",month+"-01").lt("diary_date",nextMonth);
+  }
+  const {data,error}=await q;
+  if(error){$("historyList").innerHTML='<div class="empty">Errore nel caricamento dello storico.</div>';return;}
+  historyRows=data||[];
+  if(!historyRows.length){$("historyList").innerHTML='<div class="empty">Nessuna giornata registrata.</div>';return;}
+  $("historyList").innerHTML=historyRows.map(r=>{
+    const bits=[];
+    if(r.sleep_quality)bits.push("Sonno: "+r.sleep_quality);
+    if(r.morning_poop===true)bits.push("Cacca mattina");
+    if(r.daycare_poop===true)bits.push("Cacca nido");
+    if(r.lunch_text)bits.push("Pranzo inserito");
+    if(r.nap_start_at)bits.push("Riposo inserito");
+    return `<article class="history-item"><div class="history-top"><div class="history-date">${esc(formatDate(r.diary_date))}</div><span class="pill">Registrata</span></div><div class="history-details">${bits.length?bits.map(esc).join(" · "):"Note e dati della giornata"}</div><div class="history-actions"><button class="btn small" data-edit-m="${esc(r.diary_date)}">Modifica mattina</button><button class="btn small" data-edit-a="${esc(r.diary_date)}">Modifica pomeriggio</button></div></article>`;
+  }).join("");
+  $("historyList").querySelectorAll("[data-edit-m]").forEach(b=>b.onclick=async()=>{syncDates(b.dataset.editM);await loadDay(b.dataset.editM);fillMorning(currentLog);showView("morning");});
+  $("historyList").querySelectorAll("[data-edit-a]").forEach(b=>b.onclick=async()=>{syncDates(b.dataset.editA);await loadDay(b.dataset.editA);fillAfternoon(currentLog);showView("afternoon");});
+}
+
+async function onSignedIn(u){
+  user=u;
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+  $("accountEmail").textContent=u.email||"—";
+  $("accountUid").textContent=u.id;
+  clearNotice();
+
+  const {data,error}=await db.from("alliediary_members").select("user_id").eq("user_id",u.id).maybeSingle();
+  if(error){showNotice("Errore nel controllo delle autorizzazioni: "+error.message,true);return;}
+  if(!data){
+    showView("account");
+    showNotice("Questo account non è ancora autorizzato. Copia il tuo User UID e chiedi all'amministratore di aggiungerlo in Supabase nella tabella alliediary_members.",true);
+    return;
+  }
+  $("dayDate").value=todayISO();
+  syncDates(todayISO());
+  await loadDay(todayISO());
+  showView("dashboard");
+}
+
+function init(){
+  const photo=new Image();
+  photo.src="allegra.jpg";
+  photo.onload=()=>{$("avatar").innerHTML='<img src="allegra.jpg" alt="Foto di Allegra">';};
+
+  $("dayDate").value=todayISO();
+  syncDates(todayISO());
+
   document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>b.dataset.open==="morning"||b.dataset.open==="afternoon"?openForm(b.dataset.open):showView(b.dataset.open)));
   document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>showView("dashboard")));
-  ["sleepStart","sleepEnd"].forEach(id=>$(id).addEventListener("input",()=>updateDuration("sleepStart","sleepEnd","sleepDuration")));["napStart","napEnd"].forEach(id=>$(id).addEventListener("input",()=>updateDuration("napStart","napEnd","napDuration")));
-  document.querySelectorAll('input[name="sleepQuality"],input[name="morningPoop"],input[name="daycarePoop"],input[name="nap"]').forEach(x=>x.addEventListener("change",()=>{if(x.name==="morningPoop"&&x.value==="yes"){if(!val("morningPoopDate"))$("morningPoopDate").value=todayISO();if(!val("morningPoopTime"))$("morningPoopTime").value=new Date().toTimeString().slice(0,5);}if(x.name==="daycarePoop"&&x.value==="yes"){if(!val("daycarePoopDate"))$("daycarePoopDate").value=todayISO();if(!val("daycarePoopTime"))$("daycarePoopTime").value=new Date().toTimeString().slice(0,5);}toggleConditional();}));
-  $("dayDate").addEventListener("change",e=>{syncDates(e.target.value);loadDay(e.target.value);});$("morningDate").addEventListener("change",async e=>{await loadDay(e.target.value);fillMorning(currentLog);});$("afternoonDate").addEventListener("change",async e=>{await loadDay(e.target.value);fillAfternoon(currentLog);});
-  $("morningForm").addEventListener("submit",e=>saveSection("morning",e));$("afternoonForm").addEventListener("submit",e=>saveSection("afternoon",e));$("refreshBtn").onclick=()=>loadDay(currentDate());$("historyRefresh").onclick=loadHistory;$("historySearch").onchange=loadHistory;$("copyUid").onclick=async()=>{try{await navigator.clipboard.writeText(user.id);showNotice("User UID copiato.");}catch{showNotice("Seleziona e copia manualmente il codice UID.");}};
-  $("authToggle").onclick=()=>{authMode=authMode==="login"?"signup":"login";$("authTitle").textContent=authMode==="login"?"Accedi ad AllieDiary":"Crea il tuo account";$("authSubmit").textContent=authMode==="login"?"Accedi":"Registrati";$("authHint").textContent=authMode==="login"?"Non hai ancora un account?":"Hai già un account?";$("authToggle").textContent=authMode==="login"?"Crea account":"Accedi";};
-  $("authSubmit").onclick=async()=>{if(!db)return showNotice("Prima configura Supabase seguendo il file README.",true);const email=val("authEmail"),password=$("authPassword").value;if(!email||password.length<6)return showNotice("Inserisci un'email valida e una password di almeno 6 caratteri.",true);const btn=$("authSubmit");setBusy(btn,true);const res=authMode==="login"?await db.auth.signInWithPassword({email,password}):await db.auth.signUp({email,password});setBusy(btn,false,authMode==="login"?"Accedi":"Registrati");if(res.error)showNotice(res.error.message,true);else if(authMode==="signup"&&!res.data.session)showNotice("Account creato. Se la conferma email è attiva, controlla la posta. Poi l'amministratore dovrà autorizzare il tuo User UID.");else if(res.data.user)showNotice("Account creato. Verifica l'autorizzazione per accedere al diario.");};
+
+  ["sleepStart","sleepEnd"].forEach(id=>$(id).addEventListener("input",()=>updateDuration("sleepStart","sleepEnd","sleepDuration")));
+  ["napStart","napEnd"].forEach(id=>$(id).addEventListener("input",()=>updateDuration("napStart","napEnd","napDuration")));
+
+  document.querySelectorAll('input[name="sleepQuality"],input[name="morningPoop"],input[name="daycarePoop"],input[name="nap"]').forEach(x=>x.addEventListener("change",()=>{
+    if(x.name==="morningPoop"&&x.value==="yes"){
+      if(!val("morningPoopDate"))$("morningPoopDate").value=todayISO();
+      if(!val("morningPoopTime"))$("morningPoopTime").value=new Date().toTimeString().slice(0,5);
+    }
+    if(x.name==="daycarePoop"&&x.value==="yes"){
+      if(!val("daycarePoopDate"))$("daycarePoopDate").value=todayISO();
+      if(!val("daycarePoopTime"))$("daycarePoopTime").value=new Date().toTimeString().slice(0,5);
+    }
+    toggleConditional();
+  }));
+
+  $("dayDate").addEventListener("change",e=>{syncDates(e.target.value);loadDay(e.target.value);});
+  $("morningDate").addEventListener("change",async e=>{await loadDay(e.target.value);fillMorning(currentLog);});
+  $("afternoonDate").addEventListener("change",async e=>{await loadDay(e.target.value);fillAfternoon(currentLog);});
+
+  $("morningForm").addEventListener("submit",e=>saveSection("morning",e));
+  $("afternoonForm").addEventListener("submit",e=>saveSection("afternoon",e));
+  $("refreshBtn").onclick=()=>loadDay(currentDate());
+  $("historyRefresh").onclick=loadHistory;
+  $("historySearch").onchange=loadHistory;
+
+  $("copyUid").onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(user.id);
+      showNotice("User UID copiato.");
+    }catch{
+      showNotice("Seleziona e copia manualmente il codice UID.");
+    }
+  };
+
+  $("enableNotifications").addEventListener("click",enableNotifications);
+
+  $("authToggle").onclick=()=>{
+    authMode=authMode==="login"?"signup":"login";
+    $("authTitle").textContent=authMode==="login"?"Accedi ad AllieDiary":"Crea il tuo account";
+    $("authSubmit").textContent=authMode==="login"?"Accedi":"Registrati";
+    $("authHint").textContent=authMode==="login"?"Non hai ancora un account?":"Hai già un account?";
+    $("authToggle").textContent=authMode==="login"?"Crea account":"Accedi";
+  };
+
+  $("authSubmit").onclick=async()=>{
+    if(!db)return showNotice("Prima configura Supabase seguendo il file README.",true);
+    const email=val("authEmail"),password=$("authPassword").value;
+    if(!email||password.length<6)return showNotice("Inserisci un'email valida e una password di almeno 6 caratteri.",true);
+    const btn=$("authSubmit");
+    setBusy(btn,true);
+    const res=authMode==="login"
+      ?await db.auth.signInWithPassword({email,password})
+      :await db.auth.signUp({email,password});
+    setBusy(btn,false,authMode==="login"?"Accedi":"Registrati");
+    if(res.error)showNotice(res.error.message,true);
+    else if(authMode==="signup"&&!res.data.session)showNotice("Account creato. Se la conferma email è attiva, controlla la posta. Poi l'amministratore dovrà autorizzare il tuo User UID.");
+    else if(res.data.user)showNotice("Account creato. Verifica l'autorizzazione per accedere al diario.");
+  };
+
   $("logoutBtn").onclick=async()=>{if(db)await db.auth.signOut();};
-  if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
-  if(!configured||!window.supabase){$("connectionPill").textContent="Da configurare";showNotice("Per attivare il diario, inserisci URL e chiave anon/publishable di Supabase all'inizio dello script. Non usare mai la service_role key.",true);return;}
-  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);$("connectionPill").textContent="Supabase · pronto";db.auth.getSession().then(({data})=>{if(data.session)onSignedIn(data.session.user);});db.auth.onAuthStateChange((_event,session)=>{if(session?.user)onSignedIn(session.user);else{user=null;$("authView").classList.remove("hidden");$("appView").classList.add("hidden");$("logoutBtn").classList.add("hidden");}});
+
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("./sw.js")
+      .then(registration=>{
+        serviceWorkerRegistration=registration;
+        return navigator.serviceWorker.ready;
+      })
+      .then(registration=>{
+        serviceWorkerRegistration=registration;
+        if(user)updateNotificationStatus();
+      })
+      .catch(error=>console.error("Errore Service Worker:",error));
+  }
+
+  if(!configured||!window.supabase){
+    $("connectionPill").textContent="Da configurare";
+    showNotice("Per attivare il diario, inserisci URL e chiave anon/publishable di Supabase all'inizio dello script. Non usare mai la service_role key.",true);
+    return;
+  }
+
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+  $("connectionPill").textContent="Supabase · pronto";
+
+  db.auth.getSession().then(({data})=>{
+    if(data.session)onSignedIn(data.session.user);
+  });
+
+  db.auth.onAuthStateChange((_event,session)=>{
+    if(session?.user){
+      onSignedIn(session.user);
+    }else{
+      user=null;
+      $("authView").classList.remove("hidden");
+      $("appView").classList.add("hidden");
+      $("logoutBtn").classList.add("hidden");
+    }
+  });
 }
+
 init();
 </script>
 </body>
