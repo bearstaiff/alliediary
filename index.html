@@ -1,4 +1,3 @@
-```html
 <!doctype html>
 <html lang="it">
 <head>
@@ -16,8 +15,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root{--bg:#fff;--panel:#fff;--text:#171717;--muted:#737373;--line:#222;--soft:#f5f5f5;--soft2:#fafafa;--radius:18px;--danger:#a83232;--ok:#246b43;--shadow:0 3px 14px #00000008}
-    *{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.shell{max-width:780px;margin:0 auto;padding:18px 18px calc(40px + env(safe-area-inset-bottom))}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 18px;border-bottom:1px solid #e8e8e8}.brand{display:flex;align-items:center;gap:13px;min-width:0}.avatar{width:66px;height:66px;flex:0 0 66px;border-radius:19px;border:1px solid var(--line);object-fit:cover;background:var(--soft);display:grid;place-items:center;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.avatar-fallback{font-size:25px;font-weight:800}.brand h1{font-size:23px;line-height:1.1;letter-spacing:-.7px;margin:0}.brand p{margin:5px 0 0;color:var(--muted);font-size:11px;letter-spacing:1.1px;font-weight:650}.top-actions{display:flex;align-items:center;gap:8px}.btn{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:12px;padding:10px 14px;font-weight:650;transition:background .15s}.btn:hover{background:var(--soft)}.btn.primary{background:#171717;color:white;border-color:#171717}.btn.primary:hover{background:#333}.btn.small{padding:7px 10px;font-size:12px}.btn.ghost{border-color:#ddd}.btn.full{width:100%}.iconbtn{border:1px solid #ddd;background:#fff;border-radius:10px;padding:8px 10px}.hidden{display:none!important}.notice{margin:14px 0;padding:11px 13px;border:1px solid #ddd;border-radius:12px;background:var(--soft2);font-size:13px;white-space:pre-wrap}.notice.error{border-color:#d7aaaa;background:#fff7f7;color:#842525}.notice:empty{display:none}.auth-wrap{min-height:65vh;display:grid;place-items:center}.card{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:18px;box-shadow:var(--shadow);min-width:0}.auth-card{width:min(440px,100%);padding:24px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;font-weight:800;color:#666}.auth-card h2{margin:7px 0 5px;font-size:25px;letter-spacing:-.8px}.muted{color:var(--muted)}.smalltext{font-size:12px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field label{font-size:12px;font-weight:650;color:#555}.field input,.field textarea,.field select{width:100%;border:1px solid #bdbdbd;border-radius:11px;background:#fff;color:#171717;padding:11px 12px;outline:none;min-width:0}.field textarea{resize:vertical;min-height:82px}.field input:focus,.field textarea:focus,.field select:focus{border-color:#111;box-shadow:0 0 0 2px #11111112}.field input[type=checkbox]{width:auto}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field.full{grid-column:1/-1}.section-title{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:16px;letter-spacing:-.2px}.section-title .ico{width:31px;height:31px;border:1px solid #ddd;border-radius:10px;display:grid;place-items:center;font-size:16px}.hero{padding:23px 0 16px}.hero h2{font-size:27px;letter-spacing:-.9px;line-height:1.15;margin:5px 0}.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}.datebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px}.datebar .field{flex:1;max-width:230px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}.tab{border:1px solid #ccc;border-radius:12px;padding:10px 8px;background:#fff;color:#444;font-weight:650;font-size:13px}.tab.active{background:#171717;border-color:#171717;color:#fff}.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.home-card{border:1px solid var(--line);border-radius:16px;padding:17px;background:#fff;text-align:left;min-height:135px;display:flex;flex-direction:column;justify-content:space-between;color:var(--text)}.home-card:hover{background:#fafafa}.home-card .symbol{font-size:24px}.home-card strong{display:block;font-size:16px}.home-card span:last-child{font-size:12px;color:var(--muted)}.day-summary{margin-top:14px}.summary-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee;font-size:13px}.summary-row:last-child{border:0}.form-stack{display:grid;gap:13px}.radio-row{display:flex;gap:9px;flex-wrap:wrap}.radio{display:inline-flex;align-items:center;gap:7px;border:1px solid #ccc;border-radius:11px;padding:9px 12px;font-size:13px;cursor:pointer}.radio input{accent-color:#171717}.conditional{background:#f8f8f8;border:1px solid #e2e2e2;border-radius:12px;padding:12px;display:grid;gap:10px}.duration{background:var(--soft);border-radius:11px;padding:10px 12px}.duration span{font-size:11px;color:#666;display:block}.duration strong{font-size:19px}.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:3px}.history-list{display:grid;gap:10px}.history-item{border:1px solid #ddd;border-radius:13px;padding:13px}.history-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.history-date{font-weight:750}.history-details{font-size:12px;color:#666;margin-top:6px;display:flex;gap:9px;flex-wrap:wrap}.history-actions{display:flex;gap:7px;margin-top:10px}.empty{text-align:center;color:#777;padding:25px 10px;font-size:13px}.uid{font-family:ui-monospace,monospace;font-size:11px;word-break:break-all;background:#f4f4f4;padding:9px;border-radius:8px}.footer{text-align:center;color:#888;font-size:11px;padding:22px 0 0}.pill{border:1px solid #ddd;border-radius:999px;padding:6px 9px;font-size:11px;color:#666;white-space:nowrap}.loading{opacity:.65;pointer-events:none}.danger{color:var(--danger)}.split{display:flex;align-items:center;justify-content:space-between;gap:10px}.spacer{height:4px}
-    @media(max-width:520px){.shell{padding:12px 13px calc(28px + env(safe-area-inset-bottom))}.avatar{width:58px;height:58px;flex-basis:58px;border-radius:16px}.brand h1{font-size:21px}.top{align-items:center}.top-actions{gap:5px}.top-actions .btn{padding:8px 9px;font-size:12px}.card{padding:15px}.hero h2{font-size:24px}.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.tabs{gap:5px}.tab{font-size:12px;padding:10px 4px}.home-card{min-height:125px;padding:14px}}
+    *{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.shell{max-width:780px;margin:0 auto;padding:18px 18px calc(40px + env(safe-area-inset-bottom))}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 18px;border-bottom:1px solid #e8e8e8}.brand{display:flex;align-items:center;gap:13px;min-width:0}.avatar{width:66px;height:66px;flex:0 0 66px;border-radius:19px;border:1px solid var(--line);object-fit:cover;background:var(--soft);display:grid;place-items:center;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.avatar-fallback{font-size:25px;font-weight:800}.brand h1{font-size:23px;line-height:1.1;letter-spacing:-.7px;margin:0}.brand p{margin:5px 0 0;color:var(--muted);font-size:11px;letter-spacing:1.1px;font-weight:650}.top-actions{display:flex;align-items:center;gap:8px}.btn{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:12px;padding:10px 14px;font-weight:650;transition:background .15s}.btn:hover{background:var(--soft)}.btn.primary{background:#171717;color:white;border-color:#171717}.btn.primary:hover{background:#333}.btn.small{padding:7px 10px;font-size:12px}.btn.ghost{border-color:#ddd}.btn.full{width:100%}.iconbtn{border:1px solid #ddd;background:#fff;border-radius:10px;padding:8px 10px}.hidden{display:none!important}.notice{margin:14px 0;padding:11px 13px;border:1px solid #ddd;border-radius:12px;background:var(--soft2);font-size:13px;white-space:pre-wrap}.notice.error{border-color:#d7aaaa;background:#fff7f7;color:#842525}.notice:empty{display:none}.auth-wrap{min-height:65vh;display:grid;place-items:center}.card{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:18px;box-shadow:var(--shadow);min-width:0}.auth-card{width:min(440px,100%);padding:24px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;font-weight:800;color:#666}.auth-card h2{margin:7px 0 5px;font-size:25px;letter-spacing:-.8px}.muted{color:var(--muted)}.smalltext{font-size:12px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field label{font-size:12px;font-weight:650;color:#555}.field input,.field textarea,.field select{width:100%;border:1px solid #bdbdbd;border-radius:11px;background:#fff;color:#171717;padding:11px 12px;outline:none;min-width:0}.field textarea{resize:vertical;min-height:82px}.field input:focus,.field textarea:focus,.field select:focus{border-color:#111;box-shadow:0 0 0 2px #11111112}.field input[type=checkbox]{width:auto}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field.full{grid-column:1/-1}.section-title{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:16px;letter-spacing:-.2px}.section-title .ico{width:31px;height:31px;border:1px solid #ddd;border-radius:10px;display:grid;place-items:center;font-size:16px}.hero{padding:23px 0 16px}.hero h2{font-size:27px;letter-spacing:-.9px;line-height:1.15;margin:5px 0}.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}.datebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px}.datebar .field{flex:1;max-width:230px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}.tab{border:1px solid #ccc;border-radius:12px;padding:10px 8px;background:#fff;color:#444;font-weight:650;font-size:13px}.tab.active{background:#171717;border-color:#171717;color:#fff}.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.home-card{border:1px solid var(--line);border-radius:16px;padding:17px;background:#fff;text-align:left;min-height:135px;display:flex;flex-direction:column;justify-content:space-between;color:var(--text)}.home-card:hover{background:#fafafa}.home-card .symbol{font-size:24px}.home-card strong{display:block;font-size:16px}.home-card span:last-child{font-size:12px;color:var(--muted)}.home-card.arrival-card{grid-column:1/-1;min-height:88px;flex-direction:row;align-items:center;justify-content:flex-start;gap:15px;background:#171717;color:#fff;border-color:#171717}.home-card.arrival-card:hover{background:#333}.home-card.arrival-card .symbol{font-size:29px}.home-card.arrival-card strong{font-size:17px}.home-card.arrival-card span:last-child{color:#ddd}.day-summary{margin-top:14px}.summary-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee;font-size:13px}.summary-row:last-child{border:0}.form-stack{display:grid;gap:13px}.radio-row{display:flex;gap:9px;flex-wrap:wrap}.radio{display:inline-flex;align-items:center;gap:7px;border:1px solid #ccc;border-radius:11px;padding:9px 12px;font-size:13px;cursor:pointer}.radio input{accent-color:#171717}.conditional{background:#f8f8f8;border:1px solid #e2e2e2;border-radius:12px;padding:12px;display:grid;gap:10px}.duration{background:var(--soft);border-radius:11px;padding:10px 12px}.duration span{font-size:11px;color:#666;display:block}.duration strong{font-size:19px}.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:3px}.history-list{display:grid;gap:10px}.history-item{border:1px solid #ddd;border-radius:13px;padding:13px}.history-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.history-date{font-weight:750}.history-details{font-size:12px;color:#666;margin-top:6px;display:flex;gap:9px;flex-wrap:wrap}.history-actions{display:flex;gap:7px;margin-top:10px}.empty{text-align:center;color:#777;padding:25px 10px;font-size:13px}.uid{font-family:ui-monospace,monospace;font-size:11px;word-break:break-all;background:#f4f4f4;padding:9px;border-radius:8px}.footer{text-align:center;color:#888;font-size:11px;padding:22px 0 0}.pill{border:1px solid #ddd;border-radius:999px;padding:6px 9px;font-size:11px;color:#666;white-space:nowrap}.loading{opacity:.65;pointer-events:none}.danger{color:var(--danger)}.split{display:flex;align-items:center;justify-content:space-between;gap:10px}.spacer{height:4px}
+    @media(max-width:520px){.shell{padding:12px 13px calc(28px + env(safe-area-inset-bottom))}.avatar{width:58px;height:58px;flex-basis:58px;border-radius:16px}.brand h1{font-size:21px}.top{align-items:center}.top-actions{gap:5px}.top-actions .btn{padding:8px 9px;font-size:12px}.card{padding:15px}.hero h2{font-size:24px}.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.tabs{gap:5px}.tab{font-size:12px;padding:10px 4px}.home-card{min-height:125px;padding:14px}.home-card.arrival-card{min-height:84px}}
   </style>
 </head>
 <body>
@@ -54,6 +53,10 @@
         <button class="home-card" data-open="afternoon"><span class="symbol">🌇</span><span><strong>Ritiro dal nido</strong><span>Cacca, pasti, riposo e note</span></span></button>
         <button class="home-card" data-open="history"><span class="symbol">📖</span><span><strong>Storico</strong><span>Consulta e modifica le giornate</span></span></button>
         <button class="home-card" data-open="account"><span class="symbol">👤</span><span><strong>Account</strong><span>Autorizzazioni e accesso</span></span></button>
+        <button class="home-card arrival-card" id="daycareArrivalBtn" type="button">
+          <span class="symbol">🎒</span>
+          <span><strong id="daycareArrivalTitle">Portata al nido</strong><span id="daycareArrivalStatus">Registra l'arrivo di Allegra e avvisa l'altro membro</span></span>
+        </button>
       </div>
       <section class="card day-summary" style="margin-top:14px">
         <div class="split"><h3 class="section-title" style="margin:0">Riepilogo della giornata</h3><span class="pill" id="dayStatus">Da compilare</span></div>
@@ -136,16 +139,10 @@
           <div class="uid" id="accountUid">—</div>
           <button class="btn small" id="copyUid" style="margin-top:8px">Copia UID</button>
         </div>
-
         <div style="border-top:1px solid #eee;padding-top:14px">
-          <button class="btn primary full" id="enableNotifications">
-            Attiva notifiche su questo dispositivo
-          </button>
-          <p class="muted smalltext" id="notificationStatus" style="margin:8px 0 0">
-            Le notifiche non sono ancora attive su questo dispositivo.
-          </p>
+          <button class="btn primary full" id="enableNotifications">Attiva notifiche su questo dispositivo</button>
+          <p class="muted smalltext" id="notificationStatus" style="margin:8px 0 0">Le notifiche non sono ancora attive su questo dispositivo.</p>
         </div>
-
         <p class="muted smalltext" style="margin:0">Per autorizzare un altro account, crea il suo accesso e aggiungi il relativo User UID nella tabella <code>alliediary_members</code> di Supabase. Non servono inviti email.</p>
         <button class="btn" data-back>Torna alla home</button>
       </section>
@@ -157,13 +154,12 @@
 <script>
 const SUPABASE_URL = "https://csllzwvagnqvvbvveoxw.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_15clbkOyR8d9uID-UKyQxA_E7UfeBci";
-
-// Chiave pubblica VAPID: può essere presente nel frontend.
 const VAPID_PUBLIC_KEY = "BA4j8ExHxQccQePCbUeiLkNAGzoLDLfoyOdZVuCP9D4rDqG6sVyb7M4XQHiWkh2F-ddw6KBZ681mfFcwRr1EwEg";
 
 const $ = id => document.getElementById(id);
 let db=null, user=null, authMode="login", currentLog=null, historyRows=[];
 let serviceWorkerRegistration=null;
+let daycareArrivalChannel=null;
 
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("INSERISCI");
 const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
@@ -193,39 +189,33 @@ function urlBase64ToUint8Array(base64String){
 }
 
 function isInstalledPWA(){
-  return window.matchMedia("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true;
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
 
 async function updateNotificationStatus(){
   const status=$("notificationStatus");
   const button=$("enableNotifications");
   if(!status||!button)return;
-
   if(!("Notification" in window)){
     status.textContent="Questo browser non supporta le notifiche web.";
     button.disabled=true;
     return;
   }
-
   if(Notification.permission==="denied"){
     status.textContent="Notifiche bloccate. Per attivarle, modifica i permessi nelle impostazioni del browser.";
     button.textContent="Notifiche bloccate";
     button.disabled=true;
     return;
   }
-
   if(Notification.permission!=="granted"){
     status.textContent="Le notifiche non sono ancora attive su questo dispositivo.";
     button.textContent="Attiva notifiche su questo dispositivo";
     button.disabled=false;
     return;
   }
-
   try{
     const registration=serviceWorkerRegistration || await navigator.serviceWorker.ready;
     const subscription=await registration.pushManager.getSubscription();
-
     if(subscription){
       status.textContent="Notifiche attive su questo dispositivo.";
       button.textContent="Notifiche attive";
@@ -244,84 +234,43 @@ async function updateNotificationStatus(){
 async function enableNotifications(){
   const button=$("enableNotifications");
   const status=$("notificationStatus");
-
-  if(!user||!db){
-    showNotice("Devi prima accedere al diario.",true);
-    return;
-  }
-
+  if(!user||!db){showNotice("Devi prima accedere al diario.",true);return;}
   if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
-    showNotice("Questo browser non supporta le notifiche push.",true);
-    return;
+    showNotice("Questo browser non supporta le notifiche push.",true);return;
   }
-
-  if(!window.isSecureContext){
-    showNotice("Le notifiche richiedono una connessione HTTPS.",true);
-    return;
-  }
-
-  // Su iPhone/iPad le notifiche web richiedono l'app aggiunta alla Home.
-  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-
+  if(!window.isSecureContext){showNotice("Le notifiche richiedono una connessione HTTPS.",true);return;}
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   if(isIOS&&!isInstalledPWA()){
-    showNotice("Su iPhone o iPad devi prima aggiungere AllieDiary alla schermata Home e aprirla da lì. Poi potrai attivare le notifiche.",true);
-    return;
+    showNotice("Su iPhone o iPad devi prima aggiungere AllieDiary alla schermata Home e aprirla da lì. Poi potrai attivare le notifiche.",true);return;
   }
-
   button.disabled=true;
   button.textContent="Attivazione…";
   status.textContent="Richiesta di autorizzazione in corso…";
-
   try{
     const permission=await Notification.requestPermission();
-
     if(permission!=="granted"){
-      status.textContent=permission==="denied"
-        ?"Permesso notifiche negato. Puoi modificarlo dalle impostazioni del browser."
-        :"Non hai ancora autorizzato le notifiche.";
+      status.textContent=permission==="denied"?"Permesso notifiche negato. Puoi modificarlo dalle impostazioni del browser.":"Non hai ancora autorizzato le notifiche.";
       button.textContent="Attiva notifiche su questo dispositivo";
       button.disabled=permission==="denied";
       return;
     }
-
-    const registration=serviceWorkerRegistration || await navigator.serviceWorker.ready;
+    const registration=serviceWorkerRegistration||await navigator.serviceWorker.ready;
     serviceWorkerRegistration=registration;
-
     let subscription=await registration.pushManager.getSubscription();
-
     if(!subscription){
-      subscription=await registration.pushManager.subscribe({
-        userVisibleOnly:true,
-        applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-      });
+      subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
     }
-
     const subscriptionJSON=subscription.toJSON();
     const endpoint=subscriptionJSON.endpoint;
     const p256dh=subscriptionJSON.keys?.p256dh;
     const auth=subscriptionJSON.keys?.auth;
-
-    if(!endpoint||!p256dh||!auth){
-      throw new Error("Il browser non ha restituito tutti i dati necessari per registrare il dispositivo.");
-    }
-
-    const {error}=await db
-      .from("push_subscriptions")
-      .upsert({
-        user_id:user.id,
-        endpoint,
-        p256dh,
-        auth
-      },{onConflict:"endpoint"});
-
+    if(!endpoint||!p256dh||!auth)throw new Error("Il browser non ha restituito tutti i dati necessari per registrare il dispositivo.");
+    const {error}=await db.from("push_subscriptions").upsert({user_id:user.id,endpoint,p256dh,auth},{onConflict:"endpoint"});
     if(error)throw error;
-
     status.textContent="Notifiche attive su questo dispositivo. Riceverai gli avvisi di AllieDiary.";
     button.textContent="Notifiche attive";
     button.disabled=true;
     showNotice("Notifiche attivate correttamente su questo dispositivo.");
-
   }catch(error){
     console.error("Errore attivazione notifiche:",error);
     status.textContent="Non è stato possibile attivare le notifiche.";
@@ -331,10 +280,120 @@ async function enableNotifications(){
   }
 }
 
+/* REGISTRAZIONE ARRIVO AL NIDO */
+
+async function refreshDaycareArrival(){
+  const button=$("daycareArrivalBtn");
+  if(!button||!db||!user)return;
+
+  const title=$("daycareArrivalTitle");
+  const status=$("daycareArrivalStatus");
+  button.disabled=true;
+  status.textContent="Verifica della registrazione di oggi…";
+
+  const {data,error}=await db
+    .from("daycare_arrivals")
+    .select("id,arrival_date,arrived_at,created_by")
+    .eq("arrival_date",todayISO())
+    .maybeSingle();
+
+  if(error){
+    console.error("Errore controllo arrivo:",error);
+    title.textContent="Portata al nido";
+    status.textContent="Impossibile verificare lo stato. Riprova.";
+    button.disabled=false;
+    return;
+  }
+
+  if(data){
+    title.textContent="Arrivo registrato ✓";
+    status.textContent=`Allegra è stata portata al nido oggi alle ${formatTime(data.arrived_at)}.`;
+    button.disabled=true;
+  }else{
+    title.textContent="Portata al nido";
+    status.textContent="Registra l'arrivo di Allegra e avvisa l'altro membro.";
+    button.disabled=false;
+  }
+}
+
+async function registerDaycareArrival(){
+  if(!user||!db){
+    showNotice("Devi prima accedere al diario.",true);
+    return;
+  }
+
+  const button=$("daycareArrivalBtn");
+  const title=$("daycareArrivalTitle");
+  const status=$("daycareArrivalStatus");
+
+  button.disabled=true;
+  title.textContent="Registrazione…";
+  status.textContent="Sto registrando l'arrivo di Allegra.";
+
+  try{
+    const {data,error}=await db
+      .from("daycare_arrivals")
+      .insert({
+        arrival_date:todayISO(),
+        created_by:user.id
+      })
+      .select("id,arrived_at")
+      .single();
+
+    if(error){
+      if(error.code==="23505"){
+        await refreshDaycareArrival();
+        showNotice("L'arrivo di Allegra risulta già registrato per oggi.");
+        return;
+      }
+      throw error;
+    }
+
+    // L'arrivo è stato salvato. Ora viene richiesta la notifica agli altri membri.
+    await refreshDaycareArrival();
+
+    const {error:pushError}=await db.functions.invoke(
+      "send-daycare-notification",
+      {body:{arrival_id:data.id}}
+    );
+
+    if(pushError){
+      console.error("Errore invio notifica:",pushError);
+      showNotice("Arrivo registrato correttamente, ma non è stato possibile inviare la notifica: "+pushError.message,true);
+      return;
+    }
+
+    showNotice("Arrivo di Allegra registrato. Richiesta di invio della notifica agli altri membri completata.");
+  }catch(error){
+    console.error("Errore registrazione arrivo:",error);
+    showNotice("Errore durante la registrazione dell'arrivo: "+(error.message||error),true);
+    await refreshDaycareArrival();
+  }
+}
+
+function subscribeDaycareArrivalUpdates(){
+  if(!db||!user)return;
+  if(daycareArrivalChannel)db.removeChannel(daycareArrivalChannel);
+
+  daycareArrivalChannel=db
+    .channel("daycare-arrivals-live")
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"daycare_arrivals"
+    },()=>{
+      if(user&&!$("dashboardView").classList.contains("hidden")){
+        refreshDaycareArrival();
+      }
+    })
+    .subscribe();
+}
+
 function showView(name){
   ["dashboard","morning","afternoon","history","account"].forEach(v=>$(`${v}View`).classList.toggle("hidden",v!==name));
   clearNotice();
   if(name==="history")loadHistory();
+  if(name==="dashboard"&&user)refreshDaycareArrival();
   if(name==="account"&&user){
     $("accountEmail").textContent=user.email||"—";
     $("accountUid").textContent=user.id;
@@ -521,6 +580,7 @@ async function onSignedIn(u){
   $("dayDate").value=todayISO();
   syncDates(todayISO());
   await loadDay(todayISO());
+  subscribeDaycareArrivalUpdates();
   showView("dashboard");
 }
 
@@ -560,6 +620,8 @@ function init(){
   $("historyRefresh").onclick=loadHistory;
   $("historySearch").onchange=loadHistory;
 
+  $("daycareArrivalBtn").addEventListener("click",registerDaycareArrival);
+
   $("copyUid").onclick=async()=>{
     try{
       await navigator.clipboard.writeText(user.id);
@@ -594,7 +656,13 @@ function init(){
     else if(res.data.user)showNotice("Account creato. Verifica l'autorizzazione per accedere al diario.");
   };
 
-  $("logoutBtn").onclick=async()=>{if(db)await db.auth.signOut();};
+  $("logoutBtn").onclick=async()=>{
+    if(daycareArrivalChannel){
+      await db.removeChannel(daycareArrivalChannel);
+      daycareArrivalChannel=null;
+    }
+    if(db)await db.auth.signOut();
+  };
 
   if("serviceWorker" in navigator){
     navigator.serviceWorker.register("./sw.js")
@@ -616,7 +684,6 @@ function init(){
   }
 
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-
   $("connectionPill").textContent="Supabase · pronto";
 
   db.auth.getSession().then(({data})=>{
@@ -628,6 +695,10 @@ function init(){
       onSignedIn(session.user);
     }else{
       user=null;
+      if(daycareArrivalChannel){
+        db.removeChannel(daycareArrivalChannel);
+        daycareArrivalChannel=null;
+      }
       $("authView").classList.remove("hidden");
       $("appView").classList.add("hidden");
       $("logoutBtn").classList.add("hidden");
