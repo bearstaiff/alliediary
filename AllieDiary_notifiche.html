@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AllieDiary">
+<meta name="description" content="Il diario quotidiano condiviso di Allegra">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>AllieDiary – Il diario di Allegra</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+--bg:#fff;--panel:#fff;--text:#171717;--muted:#737373;
+--line:#222;--soft:#f5f5f5;--soft2:#fafafa;
+--radius:18px;--danger:#a83232;
+--shadow:0 3px 14px #00000008
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.shell{max-width:780px;margin:0 auto;padding:18px 18px calc(40px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 18px;border-bottom:1px solid #e8e8e8}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.avatar{width:66px;height:66px;flex:0 0 66px;border-radius:19px;border:1px solid var(--line);object-fit:cover;background:var(--soft);display:grid;place-items:center;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar-fallback{font-size:25px;font-weight:800}
+.brand h1{font-size:23px;line-height:1.1;letter-spacing:-.7px;margin:0}
+.brand p{margin:5px 0 0;color:var(--muted);font-size:11px;letter-spacing:1.1px;font-weight:650}
+.top-actions{display:flex;align-items:center;gap:8px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:12px;padding:10px 14px;font-weight:650;transition:background .15s}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:#171717;color:white;border-color:#171717}
+.btn.primary:hover{background:#333}
+.btn.small{padding:7px 10px;font-size:12px}
+.btn.ghost{border-color:#ddd}
+.btn.full{width:100%}
+.hidden{display:none!important}
+.notice{margin:14px 0;padding:11px 13px;border:1px solid #ddd;border-radius:12px;background:var(--soft2);font-size:13px;white-space:pre-wrap}
+.notice.error{border-color:#d7aaaa;background:#fff7f7;color:#842525}
+.notice:empty{display:none}
+.auth-wrap{min-height:65vh;display:grid;place-items:center}
+.card{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:18px;box-shadow:var(--shadow);min-width:0}
+.auth-card{width:min(440px,100%);padding:24px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;font-weight:800;color:#666}
+.auth-card h2{margin:7px 0 5px;font-size:25px;letter-spacing:-.8px}
+.muted{color:var(--muted)}
+.smalltext{font-size:12px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:12px;font-weight:650;color:#555}
+.field input,.field textarea,.field select{width:100%;border:1px solid #bdbdbd;border-radius:11px;background:#fff;color:#171717;padding:11px 12px;outline:none;min-width:0}
+.field textarea{resize:vertical;min-height:82px}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#111;box-shadow:0 0 0 2px #11111112}
+.field input[type=checkbox]{width:auto}
+.section-title{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:16px;letter-spacing:-.2px}
+.section-title .ico{width:31px;height:31px;border:1px solid #ddd;border-radius:10px;display:grid;place-items:center;font-size:16px}
+.hero{padding:23px 0 16px}
+.hero h2{font-size:27px;letter-spacing:-.9px;line-height:1.15;margin:5px 0}
+.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.datebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px}
+.datebar .field{flex:1;max-width:230px}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.home-card{border:1px solid var(--line);border-radius:16px;padding:17px;background:#fff;text-align:left;min-height:135px;display:flex;flex-direction:column;justify-content:space-between;color:var(--text)}
+.home-card:hover{background:#fafafa}
+.home-card .symbol{font-size:24px}
+.home-card strong{display:block;font-size:16px}
+.home-card span:last-child{font-size:12px;color:var(--muted)}
+.home-card.arrival-card{grid-column:1/-1;min-height:88px;flex-direction:row;align-items:center;justify-content:flex-start;gap:15px;background:#171717;color:#fff;border-color:#171717}
+.home-card.arrival-card:hover{background:#333}
+.home-card.arrival-card .symbol{font-size:29px}
+.home-card.arrival-card strong{font-size:17px}
+.home-card.arrival-card span:last-child{color:#ddd}
+.day-summary{margin-top:14px}
+.summary-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee;font-size:13px}
+.summary-row:last-child{border:0}
+.form-stack{display:grid;gap:13px}
+.radio-row{display:flex;gap:9px;flex-wrap:wrap}
+.radio{display:inline-flex;align-items:center;gap:7px;border:1px solid #ccc;border-radius:11px;padding:9px 12px;font-size:13px;cursor:pointer}
+.radio input{accent-color:#171717}
+.conditional{background:#f8f8f8;border:1px solid #e2e2e2;border-radius:12px;padding:12px;display:grid;gap:10px}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:3px}
+.history-list{display:grid;gap:10px}
+.history-item{border:1px solid #ddd;border-radius:13px;padding:13px}
+.history-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.history-date{font-weight:750}
+.history-details{font-size:12px;color:#666;margin-top:6px;display:flex;gap:9px;flex-wrap:wrap}
+.history-actions{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+.empty{text-align:center;color:#777;padding:25px 10px;font-size:13px}
+.uid{font-family:ui-monospace,monospace;font-size:11px;word-break:break-all;background:#f4f4f4;padding:9px;border-radius:8px}
+.footer{text-align:center;color:#888;font-size:11px;padding:22px 0 0}
+.pill{border:1px solid #ddd;border-radius:999px;padding:6px 9px;font-size:11px;color:#666;white-space:nowrap}
+.split{display:flex;align-items:center;justify-content:space-between;gap:10px}
+@media(max-width:520px){
+.shell{padding:12px 13px calc(28px + env(safe-area-inset-bottom))}
+.avatar{width:58px;height:58px;flex-basis:58px;border-radius:16px}
+.brand h1{font-size:21px}
+.top-actions{gap:5px}
+.top-actions .btn{padding:8px 9px;font-size:12px}
+.card{padding:15px}
+.hero h2{font-size:24px}
+.home-card{min-height:125px;padding:14px}
+.home-card.arrival-card{min-height:84px}
+}
+</style>
+</head>
+
+<body>
+<div class="shell">
+
+<header class="top">
+  <div class="brand">
+    <div class="avatar" id="avatar"><span class="avatar-fallback">A</span></div>
+    <div><h1>AllieDiary</h1><p>IL DIARIO DI ALLEGRA</p></div>
+  </div>
+  <div class="top-actions">
+    <span class="pill" id="connectionPill">Non configurato</span>
+    <button class="btn ghost small hidden" id="logoutBtn">Esci</button>
+  </div>
+</header>
+
+<div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+<main id="authView" class="auth-wrap">
+  <section class="card auth-card">
+    <div class="eyebrow">Benvenuti</div>
+    <h2 id="authTitle">Accedi ad AllieDiary</h2>
+    <p class="muted smalltext" id="authDescription">Il diario quotidiano di quella purpuzzella</p>
+    <form id="authForm" class="form-stack" style="margin-top:20px">
+      <div class="field"><label for="authEmail">Email</label><input id="authEmail" required type="email" autocomplete="email" placeholder="nome@email.it"></div>
+      <div class="field"><label for="authPassword">Password</label><input id="authPassword" required minlength="6" type="password" autocomplete="current-password" placeholder="Almeno 6 caratteri"></div>
+      <button class="btn primary full" id="authSubmit" type="submit">Accedi</button>
+    </form>
+    <div class="split smalltext" style="margin-top:16px">
+      <span class="muted" id="authHint">Non hai ancora un account?</span>
+      <button class="btn ghost small" id="authToggle">Crea account</button>
+    </div>
+    <p class="muted smalltext" style="margin:18px 0 0">Gli account creati devono essere autorizzati manualmente dal papà</p>
+  </section>
+</main>
+
+<main id="appView" class="hidden">
+
+<section id="dashboardView">
+  <div class="hero">
+    <div class="eyebrow">Diario quotidiano</div>
+    <h2>La giornata di Allegra</h2>
+    <p>La giornata della purpuzza</p>
+  </div>
+
+  <div class="datebar">
+    <div class="field"><label for="dayDate">Giornata da compilare</label><input type="text" id="dayDate" inputmode="numeric" placeholder="gg/mm/aaaa" maxlength="10" autocomplete="off"></div>
+    <button class="btn small" id="refreshBtn">Aggiorna</button>
+  </div>
+
+  <div class="home-grid">
+    <button class="home-card" data-open="morning"><span class="symbol">🌅</span><span><strong>Porto al nido</strong><span>Sonno, cacca, cena e note</span></span></button>
+    <button class="home-card" data-open="afternoon"><span class="symbol">🌇</span><span><strong>Ritiro dal nido</strong><span>Cacca, pasti, riposo e note</span></span></button>
+    <button class="home-card" data-open="history"><span class="symbol">📖</span><span><strong>Storico</strong><span>Consulta e modifica le giornate</span></span></button>
+    <button class="home-card" data-open="account"><span class="symbol">👤</span><span><strong>Account</strong><span>Autorizzazioni e accesso</span></span></button>
+    <button class="home-card arrival-card" id="daycareArrivalBtn" type="button">
+      <span class="symbol">🎒</span>
+      <span><strong id="daycareArrivalTitle">Portata al nido</strong><span id="daycareArrivalStatus">Registra l'arrivo di Allegra e avvisa gli altri</span></span>
+    </button>
+  </div>
+
+  <section id="pushPrompt" class="card day-summary hidden" aria-label="Notifiche">
+    <div class="split">
+      <div>
+        <strong>🔔 Resta aggiornato</strong>
+        <p id="pushPromptStatus" class="muted smalltext" style="margin:5px 0 0">Ricevi un avviso quando qualcuno aggiorna il diario.</p>
+      </div>
+      <button class="btn small primary" type="button" id="pushPromptBtn">Attiva</button>
+    </div>
+  </section>
+
+  <section class="card day-summary">
+    <div class="split">
+      <h3 class="section-title" style="margin:0">Riepilogo della giornata</h3>
+      <span class="pill" id="dayStatus">Da compilare</span>
+    </div>
+    <div id="daySummary" style="margin-top:8px"><div class="empty">Seleziona una giornata per vedere il riepilogo.</div></div>
+  </section>
+</section>
+
+<!-- AGGIORNAMENTO MATTUTINO -->
+
+<section id="morningView" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">Aggiornamento mattutino</div>
+    <h2>Porto al nido</h2>
+    <p>Come è andata la notte e come inizia la giornata.</p>
+  </div>
+
+  <div class="datebar">
+    <div class="field"><label for="morningDate">Data della giornata</label><input type="text" id="morningDate" inputmode="numeric" placeholder="gg/mm/aaaa" maxlength="10" autocomplete="off"></div>
+    <button class="btn small" data-back>Indietro</button>
+  </div>
+
+  <form id="morningForm" class="form-stack">
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">🌙</span>1. Sonno notturno</h3>
+      <div class="field" style="margin-top:13px">
+        <label>Come ha dormito?</label>
+        <div class="radio-row">
+          <label class="radio"><input type="radio" name="sleepQuality" value="Bene"> Bene</label>
+          <label class="radio"><input type="radio" name="sleepQuality" value="Abbastanza bene"> Abbastanza bene</label>
+          <label class="radio"><input type="radio" name="sleepQuality" value="Agitata / con risvegli"> Agitata / con risvegli</label>
+          <label class="radio"><input type="radio" name="sleepQuality" value="Male"> Male</label>
+        </div>
+      </div>
+      <div id="sleepReasonWrap" class="conditional hidden" style="margin-top:11px">
+        <div class="field"><label for="sleepReason">Motivo del sonno disturbato</label><textarea id="sleepReason" placeholder="Es. risvegli frequenti, pianto, difficoltà ad addormentarsi..."></textarea></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">😴</span>2. Riposino?</h3>
+      <div class="field" style="margin-bottom:13px">
+        <label>Riposino?</label>
+        <div class="radio-row">
+          <label class="radio"><input type="radio" name="morningNap" value="yes"> Sì</label>
+          <label class="radio"><input type="radio" name="morningNap" value="no"> No</label>
+        </div>
+      </div>
+      <div id="morningNapWrap" class="conditional hidden">
+        <div class="field">
+          <label for="morningNapHours">Numero di ore (mezz’ora comprese)</label>
+          <input type="text" inputmode="decimal" id="morningNapHours" placeholder="Es. 1,5">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">🧷</span>3. Cacca prima di uscire</h3>
+      <div class="radio-row">
+        <label class="radio"><input type="radio" name="morningPoop" value="yes"> Sì</label>
+        <label class="radio"><input type="radio" name="morningPoop" value="no"> No</label>
+      </div>
+      <div id="morningPoopWrap" class="conditional hidden" style="margin-top:11px">
+        <div class="field">
+          <label for="morningPoopDate">Data evacuazione</label>
+          <input type="text" id="morningPoopDate" inputmode="numeric" placeholder="gg/mm/aaaa" maxlength="10" autocomplete="off">
+        </div>
+        <div class="field">
+          <label>Momento della giornata</label>
+          <div class="radio-row">
+            <label class="radio"><input type="radio" name="morningPoopPeriod" value="Mattina"> Mattina</label>
+            <label class="radio"><input type="radio" name="morningPoopPeriod" value="Pomeriggio"> Pomeriggio</label>
+            <label class="radio"><input type="radio" name="morningPoopPeriod" value="Sera"> Sera</label>
+            <label class="radio"><input type="radio" name="morningPoopPeriod" value="Notte"> Notte</label>
+          </div>
+        </div>
+        <div class="field">
+          <label>Consistenza</label>
+          <div class="radio-row">
+            <label class="radio"><input type="radio" name="morningPoopConsistency" value="Molle"> Molle</label>
+            <label class="radio"><input type="radio" name="morningPoopConsistency" value="Molliccia"> Molliccia</label>
+            <label class="radio"><input type="radio" name="morningPoopConsistency" value="Dura"> Dura</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">🍽️</span>4. Cena della sera precedente</h3>
+      <div class="field"><label for="dinnerText">Cosa ha mangiato ieri sera?</label><textarea id="dinnerText" placeholder="Es. pasta al pomodoro, verdure, frutta..."></textarea></div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">📝</span>5. Note</h3>
+      <div class="field"><label for="morningNotes">Altre informazioni da segnalare</label><textarea id="morningNotes" placeholder="Note della mattina..."></textarea></div>
+    </section>
+
+    <div class="form-actions">
+      <button class="btn" type="button" data-back>Annulla</button>
+      <button class="btn primary" type="submit" id="saveMorning">Salva aggiornamento</button>
+    </div>
+  </form>
+</section>
+
+<!-- AGGIORNAMENTO POMERIDIANO -->
+
+<section id="afternoonView" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">Aggiornamento pomeridiano</div>
+    <h2>Ritiro dal nido</h2>
+    <p>Raccogliamo le informazioni della giornata al nido.</p>
+  </div>
+
+  <div class="datebar">
+    <div class="field"><label for="afternoonDate">Data della giornata</label><input type="text" id="afternoonDate" inputmode="numeric" placeholder="gg/mm/aaaa" maxlength="10" autocomplete="off"></div>
+    <button class="btn small" data-back>Indietro</button>
+  </div>
+
+  <form id="afternoonForm" class="form-stack">
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">🧷</span>1. Cacca al nido</h3>
+      <div class="radio-row">
+        <label class="radio"><input type="radio" name="daycarePoop" value="yes"> Sì</label>
+        <label class="radio"><input type="radio" name="daycarePoop" value="no"> No</label>
+      </div>
+      <div id="daycarePoopWrap" class="conditional hidden" style="margin-top:11px">
+        <div class="field">
+          <label>Consistenza</label>
+          <div class="radio-row">
+            <label class="radio"><input type="radio" name="daycarePoopConsistency" value="Molle"> Molle</label>
+            <label class="radio"><input type="radio" name="daycarePoopConsistency" value="Molliccia"> Molliccia</label>
+            <label class="radio"><input type="radio" name="daycarePoopConsistency" value="Pagnotta">Pagnotta</label>
+            <label class="radio"><input type="radio" name="daycarePoopConsistency" value="Dura">Dura</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">🍎</span>2. Merenda</h3>
+      <div class="field"><label for="snackText">Cosa ha mangiato a merenda?</label><textarea id="snackText" placeholder="Descrivi la merenda..."></textarea></div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">🍝</span>3. Pranzo</h3>
+      <div class="field"><label for="lunchText">Cosa ha mangiato a pranzo?</label><textarea id="lunchText" placeholder="Descrivi il pranzo..."></textarea></div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">😴</span>4. Sonno pomeridiano</h3>
+      <div class="radio-row">
+        <label class="radio"><input type="radio" name="nap" value="yes"> Sì</label>
+        <label class="radio"><input type="radio" name="nap" value="no"> No</label>
+      </div>
+      <div id="napWrap" class="conditional hidden" style="margin-top:11px">
+        <div class="field">
+          <label for="napHours">Numero di ore (mezz’ora comprese)</label>
+          <input type="text" inputmode="decimal" id="napHours" placeholder="Es. 1,5">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">🌤️</span>5. Merenda al risveglio</h3>
+      <div class="field">
+        <label for="wakeSnackText">Cosa ha mangiato appena sveglia dal riposino?</label>
+        <textarea id="wakeSnackText" placeholder="Descrivi cosa ha mangiato al risveglio..."></textarea>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">🎨</span>6. Attività</h3>
+      <div class="field">
+        <label for="activitiesText">Quali attività ha svolto Allegra al nido?</label>
+        <textarea id="activitiesText" placeholder="Es. giochi, attività creative, musica, passeggiate..."></textarea>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="section-title"><span class="ico">📝</span>7. Note delle educatrici</h3>
+      <div class="field"><label for="daycareNotes">Com'è andata la giornata?</label><textarea id="daycareNotes" placeholder="Comunicazioni, episodi particolari, umore..."></textarea></div>
+    </section>
+
+    <div class="form-actions">
+      <button class="btn" type="button" data-back>Annulla</button>
+      <button class="btn primary" type="submit" id="saveAfternoon">Salva aggiornamento</button>
+    </div>
+  </form>
+</section>
+
+<!-- STORICO -->
+
+<section id="historyView" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">Archivio condiviso</div>
+    <h2>Storico</h2>
+    <p>Tutte le giornate registrate</p>
+  </div>
+  <div class="split" style="margin-bottom:13px">
+    <button class="btn small" data-back>Indietro</button>
+    <button class="btn small" id="historyRefresh">Aggiorna elenco</button>
+  </div>
+  <div class="field" style="margin-bottom:13px">
+    <label for="historySearch">Cerca per data</label>
+    <input type="month" id="historySearch">
+  </div>
+  <div id="historyList" class="history-list"><div class="empty">Caricamento storico...</div></div>
+</section>
+
+<!-- ACCOUNT -->
+
+<section id="accountView" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">Impostazioni</div>
+    <h2>Account</h2>
+    <p>Accesso al diario condiviso.</p>
+  </div>
+  <section class="card form-stack">
+    <div><div class="muted smalltext">Account collegato</div><strong id="accountEmail">—</strong></div>
+    <div>
+      <div class="muted smalltext">User UID</div>
+      <div class="uid" id="accountUid">—</div>
+      <button class="btn small" id="copyUid" style="margin-top:8px">Copia UID</button>
+    </div>
+    <div style="border-top:1px solid #eee;padding-top:14px">
+      <button class="btn primary full" id="enableNotifications">Attiva notifiche su questo dispositivo</button>
+      <p class="muted smalltext" id="notificationStatus" style="margin:8px 0 0">Le notifiche non sono ancora attive su questo dispositivo.</p>
+      <button type="button" class="btn ghost small hidden" id="disableNotifications" style="margin-top:9px">Disattiva su questo dispositivo</button>
+      <p class="muted smalltext" style="margin:8px 0 0">Gli avvisi riguardano gli aggiornamenti del diario e l'arrivo al nido. I dettagli restano nell'app.</p>
+    </div>
+    <p class="muted smalltext" style="margin:0">Per autorizzare un altro account, crea il suo accesso e aggiungi il relativo User UID nella tabella alliediary_members di Supabase</p>
+    <button class="btn" data-back>Torna alla home</button>
+  </section>
+</section>
+
+</main>
+<div class="footer">AllieDiary · Alliesoft </div>
+</div>
+
+<script>
+/* Configurazione pubblica: mai inserire chiavi service_role. */
+const SUPABASE_URL = "https://csllzwvagnqvvbvveoxw.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_15clbkOyR8d9uID-UKyQxA_E7UfeBci";
+const VAPID_PUBLIC_KEY = "BA4j8ExHxQccQePCbUeiLkNAGzoLDLfoyOdZVuCP9D4rDqG6sVyb7M4XQHiWkh2F-ddw6KBZ681mfFcwRr1EwEg";
+
+const $ = id => document.getElementById(id);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const val = id => $(id).value.trim();
+const radio = name => document.querySelector(`input[name="${name}"]:checked`)?.value || "";
+const setRadio = (name, value) => $$(`input[name="${name}"]`).forEach(el => el.checked = el.value === value);
+const show = (id, visible) => $(id).classList.toggle("hidden", !visible);
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+})[c]);
+const empty = text => `<div class="empty">${esc(text)}</div>`;
+const bool = value => value === "yes" ? true : value === "no" ? false : null;
+const yesNo = value => value === true ? "yes" : value === false ? "no" : "";
+const pad = n => String(n).padStart(2, "0");
+const localISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const formatDate = date => date ? String(date).slice(0,10).split("-").reverse().join("/") : "";
+const formatTime = date => new Date(date).toLocaleTimeString("it-IT", {hour:"2-digit", minute:"2-digit"});
+const views = ["dashboard", "morning", "afternoon", "history", "account"];
+const dateFields = ["dayDate", "morningDate", "afternoonDate", "morningPoopDate"];
+
+let db, user, arrivalChannel, swPromise;
+let authorized = false, signup = false, activeView = "dashboard";
+let selectedDate = localISO(), dayRequest = 0, historyRequest = 0, arrivalRequest = 0, authRequest = 0;
+let dayLoading = false, saving = false, arrivalSaving = false, authBusy = false;
+let sessionKey = null;
+
+function notice(message = "", error = false) {
+  $("notice").textContent = message;
+  $("notice").classList.toggle("error", error);
+}
+
+function busy(id, loading, text = "Salvataggio…") {
+  const button = $(id);
+  if (loading) {
+    button.dataset.label = button.textContent;
+    button.textContent = text;
+  } else if (button.dataset.label) {
+    button.textContent = button.dataset.label;
+    delete button.dataset.label;
+  }
+  button.disabled = loading;
+}
+
+function parseDate(value) {
+  const m = String(value).trim().match(/^(\d{1,2})[/\. -](\d{1,2})[/\. -](\d{4})$/);
+  if (!m) return "";
+  const [,day,month,year] = m.map(Number);
+  const d = new Date(year, month-1, day);
+  return d.getFullYear() === year && d.getMonth() === month-1 && d.getDate() === day
+    ? localISO(d) : "";
+}
+
+function syncDates(date) {
+  selectedDate = date;
+  dateFields.slice(0,3).forEach(id => $(id).value = formatDate(date));
+}
+
+function requireDate(id) {
+  const date = parseDate(val(id));
+  if (!date) notice("Inserisci la data nel formato gg/mm/aaaa.", true);
+  return date;
+}
+
+/* I campi di ogni sezione corrispondono alle colonne Supabase esistenti. */
+const sections = {
+  morning: {
+    form:"morningForm", date:"morningDate", button:"saveMorning",
+    text: {sleepReason:"sleep_reason", morningNapHours:"morning_nap_hours",
+      dinnerText:"dinner_text", morningNotes:"morning_notes", morningPoopDate:"morning_poop_date"},
+    radios: {sleepQuality:"sleep_quality", morningNap:"morning_nap_recorded",
+      morningPoop:"morning_poop", morningPoopPeriod:"morning_poop_period",
+      morningPoopConsistency:"morning_poop_consistency"},
+    booleans:["morningNap","morningPoop"],
+    message:"Aggiornamento mattutino salvato."
+  },
+  afternoon: {
+    form:"afternoonForm", date:"afternoonDate", button:"saveAfternoon",
+    text: {lunchText:"lunch_text", snackText:"snack_text", wakeSnackText:"wake_snack_text",
+      activitiesText:"activities_text", daycareNotes:"daycare_notes", napHours:"nap_duration_hours"},
+    radios:{daycarePoop:"daycare_poop", daycarePoopConsistency:"daycare_poop_consistency", nap:"nap_recorded"},
+    booleans:["daycarePoop","nap"],
+    message:"Aggiornamento del ritiro salvato."
+  }
+};
+const disturbed = () => ["Male","Agitata / con risvegli"].includes(radio("sleepQuality"));
+const conditionals = {
+  sleepReasonWrap:disturbed,
+  morningPoopWrap:() => radio("morningPoop") === "yes",
+  daycarePoopWrap:() => radio("daycarePoop") === "yes",
+  morningNapWrap:() => radio("morningNap") === "yes",
+  napWrap:() => radio("nap") === "yes"
+};
+
+function toggleConditional() {
+  Object.entries(conditionals).forEach(([id, condition]) => show(id, condition()));
+}
+
+function fillForm(type, row = {}) {
+  const section = sections[type];
+  $(section.form).reset();
+  Object.entries(section.text).forEach(([id, col]) => $(id).value = row[col] ?? "");
+  Object.entries(section.radios).forEach(([name, col]) => {
+    setRadio(name, section.booleans.includes(name) ? yesNo(row[col]) : row[col] ?? "");
+  });
+  if (type === "morning") {
+    let date = row.morning_poop_date;
+    if (!date && row.morning_poop_at) {
+      const legacy = new Date(row.morning_poop_at);
+      if (!Number.isNaN(legacy.getTime())) date = localISO(legacy);
+    }
+    $("morningPoopDate").value = formatDate(date);
+  }
+  toggleConditional();
+}
+
+function hours(id, enabled, message) {
+  if (!enabled) return null;
+  const raw = val(id).replace(",", ".");
+  const n = Number(raw);
+  if (!/^\d+(?:\.\d+)?$/.test(raw) || n <= 0 || n > 24 || !Number.isInteger(n * 2)) {
+    throw new Error(message);
+  }
+  return n;
+}
+
+function buildPayload(type, date) {
+  const s = sections[type];
+  const payload = {diary_date:date, updated_by:user.id};
+  Object.entries(s.text).forEach(([id,col]) => payload[col] = val(id) || null);
+  Object.entries(s.radios).forEach(([name,col]) => {
+    payload[col] = s.booleans.includes(name) ? bool(radio(name)) : radio(name) || null;
+  });
+  if (type === "morning") {
+    const poop = payload.morning_poop;
+    payload.sleep_reason = disturbed() ? payload.sleep_reason : null;
+    payload.morning_nap_hours = hours("morningNapHours", payload.morning_nap_recorded,
+      "Inserisci la durata del riposino in ore, a intervalli di mezz’ora (es. 1,5).");
+    payload.morning_poop_date = poop ? parseDate(val("morningPoopDate")) : null;
+    if (poop) {
+      if (!payload.morning_poop_date) throw new Error("Inserisci la data dell'evacuazione nel formato gg/mm/aaaa.");
+      if (!payload.morning_poop_period) throw new Error("Seleziona il momento della giornata.");
+      if (!payload.morning_poop_consistency) throw new Error("Seleziona la consistenza.");
+    } else {
+      payload.morning_poop_period = payload.morning_poop_consistency = null;
+    }
+  } else {
+    if (payload.daycare_poop && !payload.daycare_poop_consistency) throw new Error("Seleziona la consistenza.");
+    if (!payload.daycare_poop) payload.daycare_poop_consistency = null;
+    payload.nap_duration_hours = hours("napHours", payload.nap_recorded,
+      "Inserisci la durata del sonno in ore, a intervalli di mezz’ora (es. 1,5).");
+  }
+  return payload;
+}
+
+/* Riepilogo e storico: nessun dato non attendibile viene inserito come HTML. */
+const answer = (value, ...details) => value === true
+  ? ["Sì", ...details.filter(Boolean)].join(" · ") : value === false ? "No" : "";
+const napText = (value, h) => value === true
+  ? (h != null ? `${String(h).replace(".",",")} ore` : "Sì") : answer(value);
+
+function renderSummary(r) {
+  const items = r ? [
+    ["Riposino",napText(r.morning_nap_recorded,r.morning_nap_hours)],
+    ["Qualità del sonno",[r.sleep_quality,r.sleep_reason].filter(Boolean).join(" · ")],
+    ["Cacca prima del nido",answer(r.morning_poop,formatDate(r.morning_poop_date),r.morning_poop_period,r.morning_poop_consistency)],
+    ["Cena precedente",r.dinner_text], ["Cacca al nido",answer(r.daycare_poop,r.daycare_poop_consistency)],
+    ["Merenda",r.snack_text], ["Pranzo",r.lunch_text],
+    ["Sonno pomeridiano",napText(r.nap_recorded,r.nap_duration_hours)],
+    ["Merenda al risveglio",r.wake_snack_text], ["Attività",r.activities_text],
+    ["Note mattina",r.morning_notes], ["Note nido",r.daycare_notes]
+  ].filter(([,v]) => v) : [];
+  $("dayStatus").textContent = items.length ? "Aggiornata" : "Da compilare";
+  $("daySummary").innerHTML = items.length
+    ? items.map(([a,b]) => `<div class="summary-row"><strong>${esc(a)}</strong><span style="text-align:right;max-width:60%">${esc(b)}</span></div>`).join("")
+    : empty(r ? "Nessun dato inserito." : "Nessun aggiornamento ancora registrato per questa giornata.");
+}
+
+function lockDay(locked) {
+  dayLoading = locked;
+  ["refreshBtn", ...Object.values(sections).map(s => s.button)].forEach(id => $(id).disabled = locked || saving);
+  Object.values(sections).forEach(s => $(s.form).querySelectorAll("input,textarea").forEach(el => el.disabled = locked || saving));
+  $$("[data-open],[data-edit],[data-back]").forEach(el => el.disabled = locked || saving);
+  dateFields.slice(0,3).forEach(id => $(id).disabled = saving);
+}
+
+async function loadDay(date, type = null, open = false) {
+  if (!authorized) return false;
+  const request = ++dayRequest;
+  const who = user.id;
+  lockDay(true);
+  notice();
+  $("dayStatus").textContent = "Caricamento…";
+  $("daySummary").innerHTML = empty("Caricamento giornata…");
+  try {
+    const {data,error} = await db.from("daily_logs").select("*").eq("diary_date",date).maybeSingle();
+    if (request !== dayRequest || user?.id !== who || !authorized) return false;
+    if (error) throw error;
+    syncDates(date);
+    renderSummary(data);
+    if (type) fillForm(type, data || {});
+    if (open) showView(type);
+    return true;
+  } catch (error) {
+    if (request === dayRequest && user?.id === who) {
+      syncDates(selectedDate);
+      $("dayStatus").textContent = "Non disponibile";
+      $("daySummary").innerHTML = empty("Impossibile caricare la giornata. Riprova.");
+      notice("Errore nel caricamento della giornata: " + error.message, true);
+    }
+    return false;
+  } finally {
+    if (request === dayRequest) lockDay(false);
+  }
+}
+
+async function openForm(type, date = requireDate("dayDate")) {
+  if (date && !saving) await loadDay(date,type,true);
+}
+
+async function saveSection(type,event) {
+  event.preventDefault();
+  if (!authorized || saving || dayLoading) return;
+  const s = sections[type], date = requireDate(s.date);
+  if (!date) return;
+  let payload;
+  try { payload = buildPayload(type,date); }
+  catch (error) { return notice(error.message,true); }
+  const who = user.id;
+  saving = true;
+  lockDay(false);
+  busy(s.button,true);
+  try {
+    // L'invio push è innescato dal trigger Supabase dopo il salvataggio.
+    // Nessuna chiave privata o chiamata al servizio di invio nel browser.
+    const {error} = await db.from("daily_logs").upsert(payload,{onConflict:"diary_date"});
+    if (user?.id !== who || !authorized) return;
+    if (error) throw error;
+    syncDates(date);
+    showView("dashboard");
+    if (await loadDay(date)) notice(s.message);
+    else if (user?.id === who) notice(s.message + " Riepilogo non disponibile: aggiorna la pagina.",true);
+  } catch (error) {
+    if (user?.id === who) notice("Errore nel salvataggio: " + error.message,true);
+  } finally {
+    saving = false;
+    busy(s.button,false);
+    lockDay(dayLoading);
+  }
+}
+
+async function loadHistory() {
+  if (!authorized) return;
+  const request = ++historyRequest, who = user.id, list = $("historyList");
+  list.innerHTML = empty("Caricamento…");
+  const month = val("historySearch");
+  let query = db.from("daily_logs").select("*").order("diary_date",{ascending:false}).limit(180);
+  if (month) {
+    const [y,m] = month.split("-").map(Number);
+    query = query.gte("diary_date",month+"-01").lt("diary_date",localISO(new Date(y,m,1)));
+  }
+  try {
+    const {data,error} = await query;
+    if (request !== historyRequest || user?.id !== who) return;
+    if (error) throw error;
+    list.innerHTML = data?.length ? data.map(r => {
+      const bits = [
+        r.sleep_quality && "Sonno: " + r.sleep_quality,
+        r.morning_poop && ["Cacca mattina",r.morning_poop_period,r.morning_poop_consistency].filter(Boolean).join(" · "),
+        r.daycare_poop && ["Cacca nido",r.daycare_poop_consistency].filter(Boolean).join(" · "),
+        r.snack_text && "Merenda inserita",r.lunch_text && "Pranzo inserito",
+        r.nap_recorded && "Riposo inserito",r.wake_snack_text && "Merenda al risveglio",
+        r.activities_text && "Attività inserite"
+      ].filter(Boolean);
+      return `<article class="history-item">
+        <div class="history-top"><div class="history-date">${esc(formatDate(r.diary_date))}</div><span class="pill">Registrata</span></div>
+        <div class="history-details">${bits.length ? bits.map(esc).join(" · ") : "Note e dati della giornata"}</div>
+        <div class="history-actions">
+          <button class="btn small" data-edit="morning" data-date="${esc(r.diary_date)}">Modifica mattina</button>
+          <button class="btn small" data-edit="afternoon" data-date="${esc(r.diary_date)}">Modifica pomeriggio</button>
+        </div></article>`;
+    }).join("") : empty("Nessuna giornata registrata.");
+  } catch (error) {
+    if (request === historyRequest && user?.id === who) list.innerHTML = empty("Errore nel caricamento dello storico.");
+  }
+}
+
+function showView(name) {
+  if (!user || (!authorized && name !== "account")) return;
+  activeView = name;
+  views.forEach(v => show(v+"View",v === name));
+  notice();
+  if (name === "dashboard") { refreshArrival(); updateNotificationStatus(); }
+  if (name === "history") loadHistory();
+  if (name === "account") {
+    $("accountView").querySelector("[data-back]").classList.toggle("hidden",!authorized);
+    updateNotificationStatus();
+  }
+}
+
+/* Sessione e autorizzazioni: gli account in attesa vedono soltanto Account. */
+function removeArrivalChannel() {
+  if (arrivalChannel) {
+    db.removeChannel(arrivalChannel);
+    arrivalChannel = null;
+  }
+}
+
+async function handleSession(session) {
+  const next = session?.user ?? null;
+  if (next && sessionKey === next.id) return;
+  if (!next && sessionKey === null && !user) return;
+  sessionKey = next?.id ?? null;
+  const request = ++authRequest;
+  ++dayRequest; ++historyRequest; ++arrivalRequest;
+  removeArrivalChannel();
+  authorized = false;
+  show("pushPrompt",false);
+  user = next;
+  show("authView", !next);
+  show("appView", false);
+  show("logoutBtn", !!next);
+  notice();
+  fillForm("morning"); fillForm("afternoon");
+  renderSummary(null);
+  $("historyList").innerHTML = "";
+  $("accountEmail").textContent = next?.email || "—";
+  $("accountUid").textContent = next?.id || "—";
+  $("authPassword").value = "";
+  if (!next) return;
+  try {
+    const {data,error} = await db.from("alliediary_members").select("user_id").eq("user_id",next.id).maybeSingle();
+    if (request !== authRequest) return;
+    if (error) throw error;
+    authorized = !!data;
+    show("appView",true);
+    if (!authorized) {
+      showView("account");
+      notice("Questo account non è ancora autorizzato. Copia il tuo User UID e chiedi all'amministratore di aggiungerlo nella tabella alliediary_members.",true);
+      return;
+    }
+    const requested = new URL(location.href).searchParams.get("diary_date");
+    const fromPush = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? parseDate(formatDate(requested)) : "";
+    syncDates(fromPush || localISO());
+    showView("dashboard");
+    subscribeArrival();
+    await loadDay(selectedDate);
+    if (fromPush && request === authRequest) {
+      const url = new URL(location.href);
+      url.searchParams.delete("diary_date");
+      history.replaceState(null,"",url);
+    }
+  } catch (error) {
+    if (request !== authRequest) return;
+    show("appView",true);
+    showView("account");
+    notice("Errore nel controllo delle autorizzazioni: " + error.message + ". Esci e accedi nuovamente.",true);
+  }
+}
+
+async function authenticate(event) {
+  event.preventDefault();
+  if (!db || authBusy) return notice("Supabase non disponibile.",true);
+  authBusy = true;
+  const registering = signup;
+  const credentials = {email:val("authEmail"),password:$("authPassword").value};
+  busy("authSubmit",true,registering ? "Registrazione…" : "Accesso…");
+  $("authToggle").disabled = true;
+  notice();
+  try {
+    const {data,error} = await (registering ? db.auth.signUp(credentials) : db.auth.signInWithPassword(credentials));
+    if (error) throw error;
+    if (data.session) await handleSession(data.session);
+    else if (registering) notice("Account creato. Se la conferma email è attiva, controlla la posta. Poi chiedi l’autorizzazione al papà.");
+  } catch (error) { notice(error.message,true); }
+  finally {
+    authBusy = false;
+    busy("authSubmit",false);
+    $("authToggle").disabled = false;
+  }
+}
+
+function toggleAuth() {
+  signup = !signup;
+  $("authTitle").textContent = signup ? "Crea il tuo account" : "Accedi ad AllieDiary";
+  $("authSubmit").textContent = signup ? "Registrati" : "Accedi";
+  $("authHint").textContent = signup ? "Hai già un account?" : "Non hai ancora un account?";
+  $("authToggle").textContent = signup ? "Accedi" : "Crea account";
+  $("authPassword").autocomplete = signup ? "new-password" : "current-password";
+  notice();
+}
+
+/* Arrivo al nido, sempre riferito a oggi, indipendentemente dal diario selezionato. */
+function arrivalUI(title, status, disabled) {
+  $("daycareArrivalTitle").textContent = title;
+  $("daycareArrivalStatus").textContent = status;
+  $("daycareArrivalBtn").disabled = disabled;
+}
+async function refreshArrival() {
+  if (!authorized || arrivalSaving) return;
+  const request = ++arrivalRequest, who = user.id;
+  arrivalUI("Portata al nido","Verifica della registrazione di oggi…",true);
+  try {
+    const {data,error} = await db.from("daycare_arrivals").select("id,arrived_at").eq("arrival_date",localISO()).maybeSingle();
+    if (request !== arrivalRequest || user?.id !== who) return;
+    if (error) throw error;
+    if (data) arrivalUI("Arrivo registrato ✓",`Allegra è stata portata al nido oggi alle ${formatTime(data.arrived_at)}.`,true);
+    else arrivalUI("Portata al nido","Registra l'arrivo di Allegra e avvisa gli altri.",false);
+  } catch {
+    if (request === arrivalRequest && user?.id === who) arrivalUI("Portata al nido","Impossibile verificare lo stato. Riprova.",false);
+  }
+}
+
+async function registerArrival() {
+  if (!authorized || arrivalSaving) return;
+  const who = user.id;
+  ++arrivalRequest;
+  arrivalSaving = true;
+  arrivalUI("Registrazione…","Sto registrando l'arrivo di Allegra.",true);
+  let recorded = false;
+  try {
+    const {data,error} = await db.from("daycare_arrivals").insert({arrival_date:localISO(),created_by:who}).select("id,arrived_at").single();
+    if (error?.code === "23505") {
+      notice("L'arrivo di Allegra risulta già registrato per oggi.");
+      return;
+    }
+    if (error) throw error;
+    recorded = true;
+    if (user?.id !== who) return;
+    arrivalUI("Arrivo registrato ✓",`Allegra è stata portata al nido oggi alle ${formatTime(data.arrived_at)}.`,true);
+    const {error:pushError} = await db.functions.invoke("send-daycare-notification",{body:{arrival_id:data.id}});
+    if (pushError) throw pushError;
+    if (user?.id === who) notice("Arrivo registrato. Richiesta di invio della notifica completata.");
+  } catch (error) {
+    if (user?.id === who) notice((recorded ? "Arrivo registrato, errore notifica: " : "Errore durante la registrazione dell'arrivo: ") + error.message,true);
+  } finally {
+    arrivalSaving = false;
+    if (user?.id === who && !recorded) await refreshArrival();
+  }
+}
+
+function subscribeArrival() {
+  removeArrivalChannel();
+  arrivalChannel = db.channel("daycare-arrivals-live").on("postgres_changes",{
+    event:"*",schema:"public",table:"daycare_arrivals"
+  },() => { if (authorized && activeView === "dashboard") refreshArrival(); }).subscribe();
+}
+
+/* Notifiche: registrazione del dispositivo tramite Service Worker e Supabase. */
+const supportsPush = () => "Notification" in window && "PushManager" in window && "serviceWorker" in navigator && window.isSecureContext;
+const installedPWA = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const onIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const vapidBytes = () => Uint8Array.from(atob(VAPID_PUBLIC_KEY.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(VAPID_PUBLIC_KEY.length/4)*4,"=")),c => c.charCodeAt(0));
+let pushBusy = false;
+function pushUI(status, label, disabled = false, active = false) {
+  $("notificationStatus").textContent = status;
+  $("enableNotifications").textContent = label;
+  $("enableNotifications").disabled = disabled;
+  show("disableNotifications",active);
+  $("disableNotifications").disabled = pushBusy;
+  show("pushPrompt",authorized && !active);
+  $("pushPromptStatus").textContent = status;
+  $("pushPromptBtn").textContent = disabled ? "Impostazioni" : "Attiva";
+  $("pushPromptBtn").disabled = pushBusy;
+  $("pushPromptBtn").dataset.settings = disabled ? "yes" : "no";
+}
+
+async function pushRegistration() {
+  if (!swPromise) throw new Error("Service Worker non disponibile.");
+  const registration = await swPromise;
+  if (!registration?.active) throw new Error("Service Worker non ancora attivo. Ricarica la pagina e riprova.");
+  return registration;
+}
+
+async function updateNotificationStatus() {
+  if (pushBusy) return;
+  if (!authorized) return pushUI("Disponibile dopo l’autorizzazione dell’account.","Attiva notifiche",true);
+  if (onIOS() && !installedPWA()) return pushUI("Aggiungi AllieDiary alla schermata Home e aprila da lì.","Attiva notifiche",true);
+  if (!supportsPush()) return pushUI("Le notifiche richiedono un browser compatibile e HTTPS.","Notifiche non disponibili",true);
+  if (Notification.permission === "denied") return pushUI("Modifica i permessi nelle impostazioni del browser.","Notifiche bloccate",true);
+  if (Notification.permission !== "granted") return pushUI("Attiva gli avvisi per i nuovi aggiornamenti del diario.","Attiva notifiche su questo dispositivo");
+  const who = user.id;
+  pushUI("Verifica del dispositivo…","Verifica…",true);
+  try {
+    const registration = await pushRegistration();
+    const sub = await registration.pushManager.getSubscription();
+    if (user?.id !== who) return;
+    if (!sub) return pushUI("Permesso concesso, ma dispositivo non registrato.","Completa attivazione notifiche");
+    const {data,error} = await db.from("push_subscriptions").select("endpoint").eq("endpoint",sub.endpoint).eq("user_id",who).maybeSingle();
+    if (user?.id !== who) return;
+    if (error) throw error;
+    if (data) pushUI("Notifiche attive su questo dispositivo.","Notifiche attive",true,true);
+    else pushUI("Completa la registrazione per questo account.","Completa attivazione notifiche");
+  } catch {
+    if (user?.id === who) pushUI("Impossibile verificare la registrazione. Puoi riprovare ad attivarla.","Completa attivazione notifiche");
+  }
+}
+
+async function enableNotifications() {
+  if (!authorized || !supportsPush() || pushBusy) return;
+  const who = user.id;
+  pushBusy = true;
+  pushUI("Richiesta di autorizzazione…","Attivazione…",true);
+  try {
+    if (await Notification.requestPermission() !== "granted") return;
+    const reg = await pushRegistration();
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidBytes()});
+    const {endpoint,keys} = sub.toJSON();
+    if (!endpoint || !keys?.p256dh || !keys?.auth) throw new Error("Dati del dispositivo incompleti.");
+    if (user?.id !== who || !authorized) return;
+    const {error} = await db.from("push_subscriptions").upsert({user_id:who,endpoint,p256dh:keys.p256dh,auth:keys.auth},{onConflict:"endpoint"});
+    if (error) throw error;
+    if (user?.id !== who) return;
+    pushUI("Dispositivo registrato per gli avvisi di AllieDiary.","Notifiche attive",true,true);
+    notice("Notifiche attivate su questo dispositivo.");
+  } catch (error) {
+    if (user?.id !== who) return;
+    pushUI("Non è stato possibile attivare le notifiche.","Riprova ad attivare le notifiche");
+    notice("Errore durante l’attivazione: " + error.message,true);
+  } finally {
+    pushBusy = false;
+    if (user?.id === who) await updateNotificationStatus();
+  }
+}
+
+async function disableNotifications() {
+  if (!authorized || pushBusy) return;
+  const who = user.id;
+  pushBusy = true;
+  pushUI("Disattivazione in corso…","Attendi…",true);
+  try {
+    const reg = await pushRegistration();
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      if (!await sub.unsubscribe()) throw new Error("Non è stato possibile rimuovere l’iscrizione del browser.");
+      // Anche se la policy non consente DELETE, l'endpoint disiscritto non riceve più push.
+      const {error} = await db.from("push_subscriptions").delete().eq("user_id",who).eq("endpoint",sub.endpoint);
+      if (error) console.warn("Pulizia registrazione push non completata.");
+    }
+    if (user?.id === who) notice("Notifiche disattivate su questo dispositivo.");
+  } catch (error) {
+    if (user?.id === who) notice("Errore durante la disattivazione: " + error.message,true);
+  } finally {
+    pushBusy = false;
+    if (user?.id === who) await updateNotificationStatus();
+  }
+}
+
+/* Eventi e avvio. */
+function init() {
+  const photo = new Image();
+  photo.onload = () => { photo.alt = "Foto di Allegra"; $("avatar").replaceChildren(photo); };
+  photo.src = "allegra.jpg";
+  syncDates(selectedDate);
+  document.addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (!button || saving) return;
+    if (button.hasAttribute("data-back")) showView("dashboard");
+    if (button.dataset.open) {
+      const view = button.dataset.open;
+      if (sections[view]) openForm(view);
+      else showView(view);
+    }
+    if (button.dataset.edit) openForm(button.dataset.edit,button.dataset.date);
+  });
+  document.addEventListener("change", e => {
+    const input = e.target;
+    if (input.matches('input[type="radio"]')) {
+      if (input.name === "morningPoop" && input.value === "yes" && !val("morningPoopDate"))
+        $("morningPoopDate").value = formatDate(parseDate(val("morningDate")) || selectedDate);
+      toggleConditional();
+    }
+  });
+  dateFields.forEach(id => {
+    $(id).addEventListener("blur",() => {
+      const date = parseDate(val(id));
+      if (date) $(id).value = formatDate(date);
+    });
+  });
+  $("dayDate").onchange = () => { const date = requireDate("dayDate"); if (date) loadDay(date); };
+  Object.entries(sections).forEach(([type,s]) => {
+    $(s.date).onchange = () => {
+      const date = requireDate(s.date);
+      if (date) loadDay(date,type);
+    };
+    $(s.form).onsubmit = e => saveSection(type,e);
+  });
+  $("refreshBtn").onclick = () => {
+    const date = requireDate("dayDate");
+    if (date) { loadDay(date); refreshArrival(); }
+  };
+  $("historyRefresh").onclick = $("historySearch").onchange = loadHistory;
+  $("daycareArrivalBtn").onclick = registerArrival;
+  $("enableNotifications").onclick = enableNotifications;
+  $("disableNotifications").onclick = disableNotifications;
+  $("pushPromptBtn").onclick = () => {
+    if ($("pushPromptBtn").dataset.settings === "yes") showView("account");
+    else enableNotifications();
+  };
+  // Il service worker può aprire una giornata anche quando l'app è già aperta.
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", event => {
+    const date = event.data?.diary_date;
+    if (event.data?.type !== "ALLIEDIARY_OPEN_DATE" || !/^\d{4}-\d{2}-\d{2}$/.test(date || "") || !parseDate(formatDate(date))) return;
+    if (!authorized) {
+      // Mantieni la destinazione fino all'accesso e all'autorizzazione.
+      const url = new URL(location.href);
+      url.searchParams.set("diary_date",date);
+      history.replaceState(null,"",url);
+      return;
+    }
+    if (saving || (sections[activeView] && !confirm("Vuoi aprire la giornata della notifica? Le modifiche non salvate andranno perse."))) return;
+    showView("dashboard");
+    loadDay(date);
+  });
+  $("copyUid").onclick = async () => {
+    try { await navigator.clipboard.writeText(user.id); notice("User UID copiato."); }
+    catch { notice("Seleziona e copia manualmente il codice UID."); }
+  };
+  $("authToggle").onclick = toggleAuth;
+  $("authForm").onsubmit = authenticate;
+  $("logoutBtn").onclick = async () => {
+    try {
+      const {error} = await db.auth.signOut();
+      if (error) throw error;
+      await handleSession(null);
+    } catch (error) { notice("Errore durante l’uscita: " + error.message,true); }
+  };
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    swPromise = navigator.serviceWorker.register("./sw.js").then(async reg => {
+      if (reg.active) return reg;
+      return Promise.race([navigator.serviceWorker.ready,new Promise(resolve => setTimeout(() => resolve(reg),5000))]);
+    }).catch(() => null);
+  }
+  if (!SUPABASE_URL.startsWith("https://") || SUPABASE_ANON_KEY.includes("INSERISCI") || !window.supabase) {
+    $("connectionPill").textContent = "Da configurare";
+    notice("Supabase non disponibile. Controlla la connessione e la configurazione pubblica.",true);
+    return;
+  }
+  db = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  $("connectionPill").textContent = "Supabase · pronto";
+  // Eseguire il lavoro asincrono fuori dalla callback di autenticazione.
+  db.auth.onAuthStateChange((_event, session) => setTimeout(() => handleSession(session),0));
+}
+
+init();
+</script>
+</body>
+</html>
